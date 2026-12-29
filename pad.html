@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>태권 센서 패드 · 아이폰용</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Do+Hyeon&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/mqtt@5.18.1/dist/mqtt.min.js"></script>
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #131e34;
+    --line: rgba(255,255,255,0.14);
+    --gold: #facc15;
+    --green: #22c55e;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg); color: var(--text); font-family: 'Noto Sans KR', system-ui, sans-serif;
+    min-height: 100vh; padding: 16px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .header { display: flex; justify-content: space-between; align-items: center; }
+  .header h1 { font-family: 'Do Hyeon', sans-serif; font-size: 24px; color: var(--gold); }
+  .pill { font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,0.08); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
+  .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .team-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .team-btn {
+    border: 2px solid var(--line); background: rgba(255,255,255,0.05); color: var(--text);
+    border-radius: 12px; padding: 10px 4px; font-weight: 800; font-size: 13px; cursor: pointer;
+  }
+  .team-btn.active[data-team="1"] { background: #2563eb; border-color: #93c5fd; }
+  .team-btn.active[data-team="2"] { background: #e2e8f0; color: #0f172a; border-color: #ffffff; }
+  .team-btn.active[data-team="3"] { background: #e11d48; border-color: #fda4af; }
+  .team-btn.active[data-team="4"] { background: #eab308; color: #0f172a; border-color: #fef08a; }
+
+  .start-btn {
+    width: 100%; padding: 18px; border: none; border-radius: 16px;
+    background: var(--gold); color: #0f172a; font-family: 'Do Hyeon', sans-serif; font-size: 24px; cursor: pointer;
+  }
+  .start-btn.on { background: var(--green); color: #052e16; }
+
+  .status-box {
+    text-align: center; padding: 20px 14px; border-radius: 18px; background: #0f172a; border: 2px solid var(--line);
+    display: flex; flex-direction: column; gap: 8px; align-items: center;
+  }
+  .status-box.hit { border-color: var(--gold); background: rgba(250,204,21,0.14); }
+  .status-big { font-family: 'Barlow Condensed', 'Do Hyeon', sans-serif; font-size: 56px; font-weight: 800; line-height: 1; color: var(--gold); }
+  .meter { width: 100%; height: 18px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #22c55e, #facc15, #ef4444); transition: width 0.06s linear; }
+
+  .slider-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted); gap: 10px; }
+  input[type="range"] { flex: 1; accent-color: var(--gold); }
+
+  .manual-btn {
+    width: 100%; padding: 14px; border: 1px solid var(--line); border-radius: 14px;
+    background: rgba(255,255,255,0.08); color: #fff; font-weight: 800; font-size: 15px; cursor: pointer;
+  }
+  .room-row { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+  .room-input {
+    width: 110px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line);
+    background: #0f172a; color: var(--gold); font-weight: 800; font-size: 16px; letter-spacing: 2px; text-align: center;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>📡 태권 센서 패드</h1>
+    <div class="pill"><span class="dot" id="dot"></span><span id="connText">연결 중…</span></div>
+  </div>
+
+  <div class="card">
+    <div class="room-row">
+      <span>방 번호</span>
+      <input id="roomInput" class="room-input" maxlength="8" />
+      <button class="manual-btn" style="width:auto; padding:8px 12px; font-size:13px;" id="applyRoomBtn">적용</button>
+    </div>
+    <div class="team-row" id="teamRow">
+      <button class="team-btn active" data-team="1">1 청팀</button>
+      <button class="team-btn" data-team="2">2 백팀</button>
+      <button class="team-btn" data-team="3">3 홍팀</button>
+      <button class="team-btn" data-team="4">4 황팀</button>
+    </div>
+    <button class="start-btn" id="sensorBtn">센서 켜기 & 연결</button>
+  </div>
+
+  <div class="status-box" id="statusBox">
+    <div class="status-big" id="bigText">대기</div>
+    <div id="subText" style="font-size:14px; color:#cbd5e1;">위 버튼을 눌러 센서를 켜고 매트 블록에 고정하세요</div>
+    <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
+    <div style="font-size:12px; color:var(--muted);">실시간 충격 수치: <strong id="liveMag">0.0</strong></div>
+  </div>
+
+  <div class="card">
+    <div class="slider-row">
+      <span>감도 (낮을수록 민감)</span>
+      <input type="range" id="sensSlider" min="3" max="15" step="0.5" value="5.5" />
+      <strong id="sensVal" style="color:var(--gold); min-width:34px; text-align:right;">5.5</strong>
+    </div>
+    <button class="manual-btn" id="testSendBtn">✋ 손으로 테스트 신호 보내기</button>
+  </div>
+
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  let room = (params.get('room') || '').replace(/[^0-9A-Za-z]/g, '').slice(0, 8);
+  let team = Number(params.get('team')) || 1;
+  if (team < 1 || team > 4) team = 1;
+
+  const roomInput = document.getElementById('roomInput');
+  roomInput.value = room;
+
+  let sensorOn = false;
+  let timingGo = false;
+  let threshold = 5.5;
+  let cooldownUntil = 0;
+  let peak = 0;
+  let peakTimer = null;
+  let client = null;
+  let pingTimer = null;
+
+  const dot = document.getElementById('dot');
+  const connText = document.getElementById('connText');
+  const bigText = document.getElementById('bigText');
+  const subText = document.getElementById('subText');
+  const meterFill = document.getElementById('meterFill');
+  const liveMag = document.getElementById('liveMag');
+  const statusBox = document.getElementById('statusBox');
+  const sensorBtn = document.getElementById('sensorBtn');
+
+  function updateTeamUI() {
+    document.querySelectorAll('.team-btn').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.team) === team);
+    });
+  }
+  updateTeamUI();
+
+  document.querySelectorAll('.team-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      team = Number(b.dataset.team);
+      updateTeamUI();
+      sendPing();
+    });
+  });
+
+  document.getElementById('sensSlider').addEventListener('input', e => {
+    threshold = Number(e.target.value);
+    document.getElementById('sensVal').textContent = threshold.toFixed(1);
+  });
+
+  function connectMqtt() {
+    if (!room) {
+      dot.classList.remove('ok');
+      connText.textContent = '방 번호 입력';
+      return;
+    }
+    if (client) { try { client.end(true); } catch (_) {} }
+    if (pingTimer) clearInterval(pingTimer);
+    client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+      clientId: 'tkpad-' + Math.random().toString(16).slice(2, 10),
+      clean: true,
+      reconnectPeriod: 2000
+    });
+    client.on('connect', () => {
+      dot.classList.add('ok');
+      connText.textContent = `방 ${room} 연결됨`;
+      client.subscribe(`taekwon-arena/${room}/to-pad`);
+      sendPing();
+      pingTimer = setInterval(sendPing, 4000);
+    });
+    client.on('reconnect', () => {
+      dot.classList.remove('ok');
+      connText.textContent = '재연결 중…';
+    });
+    client.on('message', (_, payload) => {
+      try {
+        const msg = JSON.parse(payload.toString());
+        if (msg.type === 'timing_wait') {
+          timingGo = false;
+          bigText.textContent = '준비…';
+          subText.textContent = '빔 화면 "차기!" 신호를 기다리세요!';
+        } else if (msg.type === 'timing_go') {
+          timingGo = true;
+          bigText.textContent = '차기!!';
+          subText.textContent = '지금 매트 블록을 차세요!';
+        } else if (msg.type === 'timing_done') {
+          timingGo = false;
+          bigText.textContent = `${(msg.ms / 1000).toFixed(3)}초`;
+          subText.textContent = '측정 완료! 빔 화면을 확인하세요';
+        }
+      } catch (_) {}
+    });
+  }
+
+  function sendToHost(obj) {
+    if (client && client.connected && room) {
+      client.publish(`taekwon-arena/${room}/to-host`, JSON.stringify({ ...obj, team }));
+    }
+  }
+  function sendPing() { sendToHost({ type: 'ping' }); }
+
+  document.getElementById('applyRoomBtn').addEventListener('click', () => {
+    room = roomInput.value.replace(/[^0-9A-Za-z]/g, '').slice(0, 8);
+    roomInput.value = room;
+    connectMqtt();
+  });
+
+  if (room) connectMqtt();
+
+  function triggerHit(score, fromTiming = false) {
+    if (navigator.vibrate) navigator.vibrate([40, 20, 60]);
+    statusBox.classList.add('hit');
+    setTimeout(() => statusBox.classList.remove('hit'), 700);
+    if (fromTiming) {
+      sendToHost({ type: 'kick' });
+      bigText.textContent = '⚡ 전송!';
+      subText.textContent = '빔 화면 반응속도가 멈췄어요!';
+    } else {
+      sendToHost({ type: 'hit', score });
+      bigText.textContent = `${score}점`;
+      subText.textContent = `${team}번 팀 빔 화면으로 전송 완료!`;
+    }
+  }
+
+  function onMotion(ev) {
+    let mag = 0;
+    const ax = ev.acceleration && ev.acceleration.x;
+    const ay = ev.acceleration && ev.acceleration.y;
+    const az = ev.acceleration && ev.acceleration.z;
+    if (ax !== null && ax !== undefined && (Math.abs(ax) + Math.abs(ay || 0) + Math.abs(az || 0)) > 0.05) {
+      mag = Math.sqrt(ax * ax + (ay || 0) * (ay || 0) + (az || 0) * (az || 0));
+    } else if (ev.accelerationIncludingGravity) {
+      const gx = ev.accelerationIncludingGravity.x || 0;
+      const gy = ev.accelerationIncludingGravity.y || 0;
+      const gz = ev.accelerationIncludingGravity.z || 0;
+      mag = Math.abs(Math.sqrt(gx * gx + gy * gy + gz * gz) - 9.81);
+    }
+    liveMag.textContent = mag.toFixed(1);
+    meterFill.style.width = `${Math.min(100, Math.round((mag / 26) * 100))}%`;
+
+    const now = Date.now();
+    if (now < cooldownUntil) return;
+
+    if (mag > threshold) {
+      if (timingGo) {
+        timingGo = false;
+        cooldownUntil = now + 900;
+        triggerHit(0, true);
+        return;
+      }
+      if (mag > peak) peak = mag;
+      if (!peakTimer) {
+        peakTimer = setTimeout(() => {
+          const score = Math.max(150, Math.min(999, Math.round(150 + peak * 28)));
+          peak = 0; peakTimer = null;
+          cooldownUntil = Date.now() + 900;
+          triggerHit(score, false);
+        }, 200);
+      }
+    }
+  }
+
+  sensorBtn.addEventListener('click', async () => {
+    if (sensorOn) return;
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      try {
+        const res = await DeviceMotionEvent.requestPermission();
+        if (res !== 'granted') {
+          subText.textContent = '센서 권한이 거부됐어요! 사파리 설정에서 허용해 주세요';
+          return;
+        }
+      } catch (e) {
+        subText.textContent = '권한 요청 실패 — 사파리에서 다시 열어 주세요';
+        return;
+      }
+    }
+    window.addEventListener('devicemotion', onMotion);
+    sensorOn = true;
+    sensorBtn.classList.add('on');
+    sensorBtn.textContent = '센서 작동 중 ●';
+    bigText.textContent = '준비 완료';
+    subText.textContent = '매트 블록을 강하게 내리치세요!';
+    sendPing();
+  });
+
+  document.getElementById('testSendBtn').addEventListener('click', () => {
+    if (timingGo) {
+      timingGo = false;
+      triggerHit(0, true);
+    } else {
+      triggerHit(Math.floor(420 + Math.random() * 520), false);
+    }
+  });
+})();
+</script>
+</body>
+</html>

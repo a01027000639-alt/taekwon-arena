@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>태권 대결판 · PC/빔 무선 점수판</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Do+Hyeon&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/mqtt@5.18.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #131e34;
+    --panel-2: #192742;
+    --line: rgba(255,255,255,0.12);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --gold: #facc15;
+    --green: #22c55e;
+    --blue: #2563eb;
+    --white-t: #cbd5e1;
+    --red: #e11d48;
+    --yellow: #eab308;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 50% 0%, #172544 0%, #0b1220 60%);
+    color: var(--text);
+    font-family: 'Noto Sans KR', system-ui, sans-serif;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    background: rgba(19,30,52,0.92); border: 1px solid var(--line); border-radius: 18px; padding: 14px 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { font-family: 'Do Hyeon', sans-serif; font-size: 28px; letter-spacing: 0.5px; color: var(--gold); }
+  .conn-pill {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700;
+    padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,0.08);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; }
+  .dot.ok { background: var(--green); box-shadow: 0 0 10px var(--green); }
+
+  .mode-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    font-family: inherit; cursor: pointer; border: none; border-radius: 12px; font-weight: 800;
+    transition: transform .08s ease, opacity .15s ease, background .15s ease;
+  }
+  button:active { transform: scale(0.96); }
+  .tab-btn {
+    padding: 10px 16px; font-size: 14px; background: var(--panel-2); color: var(--muted); border: 1px solid var(--line);
+  }
+  .tab-btn.active { background: var(--gold); color: #0f172a; border-color: var(--gold); }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px;
+  }
+  .room-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .room-code {
+    font-family: 'Barlow Condensed', monospace; font-size: 24px; font-weight: 800; letter-spacing: 3px;
+    color: var(--gold); background: rgba(250,204,21,0.12); border: 1px solid rgba(250,204,21,0.4);
+    padding: 4px 12px; border-radius: 10px;
+  }
+  .btn-sub {
+    padding: 9px 14px; font-size: 13px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+  }
+  .btn-primary { padding: 10px 18px; font-size: 14px; background: var(--gold); color: #0f172a; }
+  .btn-green { padding: 10px 18px; font-size: 14px; background: var(--green); color: #052e16; }
+  .btn-danger { padding: 9px 14px; font-size: 13px; background: rgba(225,29,72,0.2); color: #fda4af; border: 1px solid rgba(225,29,72,0.4); }
+
+  /* QR Bar */
+  .qr-drawer {
+    display: none; background: var(--panel); border: 1px solid rgba(250,204,21,0.35); border-radius: 18px;
+    padding: 18px; gap: 18px; align-items: center; flex-wrap: wrap; justify-content: center;
+  }
+  .qr-drawer.open { display: flex; }
+  .qr-card {
+    background: #ffffff; color: #0f172a; border-radius: 14px; padding: 12px; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 170px;
+  }
+  .qr-card strong { font-size: 15px; }
+  .qr-tip { max-width: 380px; color: #cbd5e1; font-size: 14px; line-height: 1.6; }
+  .qr-tip code { color: var(--gold); word-break: break-all; font-size: 12px; }
+
+  /* 4-Team Grid */
+  .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  @media (max-width: 720px) { .grid-4 { grid-template-columns: 1fr; } }
+
+  .team-card {
+    position: relative; overflow: hidden; border-radius: 22px; padding: 18px;
+    background: var(--panel); border: 2px solid var(--line);
+    display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center;
+    min-height: 270px; justify-content: space-between;
+  }
+  .team-card.blue { border-color: rgba(37,99,235,0.7); background: linear-gradient(160deg, rgba(37,99,235,0.22), #111b30 60%); }
+  .team-card.white { border-color: rgba(203,213,225,0.7); background: linear-gradient(160deg, rgba(226,232,240,0.18), #111b30 60%); }
+  .team-card.red { border-color: rgba(225,29,72,0.7); background: linear-gradient(160deg, rgba(225,29,72,0.22), #111b30 60%); }
+  .team-card.yellow { border-color: rgba(234,179,8,0.75); background: linear-gradient(160deg, rgba(234,179,8,0.22), #111b30 60%); }
+  .team-card.winner { box-shadow: 0 0 0 4px var(--gold), 0 0 36px rgba(250,204,21,0.45); }
+  .team-card.flash { animation: hitFlash 0.45s ease; }
+  @keyframes hitFlash {
+    0% { transform: scale(1.03); filter: brightness(1.6); }
+    100% { transform: scale(1); filter: brightness(1); }
+  }
+
+  .card-top { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .team-badge { font-family: 'Do Hyeon', sans-serif; font-size: 22px; }
+  .phone-status {
+    font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.08); color: var(--muted); display: inline-flex; align-items: center; gap: 5px;
+  }
+  .phone-status.live { background: rgba(34,197,94,0.2); color: #86efac; }
+  .card-body { display: flex; align-items: center; justify-content: center; gap: 18px; width: 100%; flex: 1; }
+  .mascot { width: 118px; height: 118px; object-fit: contain; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.45)); }
+  .score-box { display: flex; flex-direction: column; align-items: center; min-width: 140px; }
+  .score-num {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 72px; line-height: 1; font-weight: 800; color: #fff;
+    text-shadow: 0 4px 18px rgba(0,0,0,0.4);
+  }
+  .score-num.hidden { color: var(--gold); letter-spacing: 3px; }
+  .tries { display: flex; gap: 7px; margin-top: 8px; }
+  .try-dot { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,0.18); }
+  .try-dot.done { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+  .card-foot { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); }
+  .mini-btn { padding: 6px 10px; font-size: 12px; background: rgba(255,255,255,0.09); color: #e2e8f0; border-radius: 8px; }
+
+  .splinter-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .splinter {
+    position: absolute; left: 50%; top: 50%; width: 18px; height: 8px; background: #d9a066; border-radius: 2px;
+    animation: fly 0.7s ease-out forwards;
+  }
+  @keyframes fly {
+    0% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+    100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.6) rotate(var(--rot)); opacity: 0; }
+  }
+
+  .banner {
+    text-align: center; font-family: 'Do Hyeon', sans-serif; font-size: 26px; padding: 12px 16px;
+    border-radius: 14px; background: rgba(250,204,21,0.14); border: 1px solid rgba(250,204,21,0.45); color: var(--gold);
+  }
+
+  .rank-panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px;
+  }
+  .rank-panel h2 { font-size: 16px; margin-bottom: 10px; color: var(--gold); }
+  .rank-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rank-chip {
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px;
+    font-size: 14px; font-weight: 700; display: flex; gap: 8px; align-items: center;
+  }
+
+  /* Timing Mode */
+  .view { display: none; flex-direction: column; gap: 14px; }
+  .view.active { display: flex; }
+  .timing-stage {
+    border-radius: 24px; min-height: 360px; padding: 30px; text-align: center; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    border: 3px solid var(--line); user-select: none;
+  }
+  .timing-stage.idle { background: #172544; border-color: rgba(250,204,21,0.4); }
+  .timing-stage.waiting { background: #78350f; border-color: #f59e0b; }
+  .timing-stage.go { background: #14532d; border-color: #22c55e; box-shadow: 0 0 60px rgba(34,197,94,0.45); }
+  .timing-stage.done { background: #1e293b; border-color: var(--gold); }
+  .timing-big { font-family: 'Barlow Condensed', 'Do Hyeon', sans-serif; font-size: 96px; font-weight: 800; line-height: 1; }
+  .timing-sub { font-size: 20px; color: #e2e8f0; }
+
+  .note { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>🥋 태권 대결판 · 무선 빔 화면</h1>
+      <span class="conn-pill"><span class="dot" id="brokerDot"></span><span id="brokerText">서버 연결 중…</span></span>
+    </div>
+    <div class="mode-tabs">
+      <button class="tab-btn active" data-tab="power">4팀 위력 격파</button>
+      <button class="tab-btn" data-tab="timing">무선 타이밍 발차기</button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="room-box">
+      <span style="font-size:13px; color:var(--muted);">방 번호</span>
+      <span class="room-code" id="roomCode">------</span>
+      <button class="btn-primary" id="toggleQrBtn">📱 QR 연결 보기</button>
+      <button class="btn-sub" id="newRoomBtn">방 새로 만들기</button>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <button class="btn-sub" id="voiceBtn">음성 호령 ON</button>
+      <button class="btn-sub" id="hideBtn">점수 숨기기 ON</button>
+      <button class="btn-green" id="revealBtn">결과 공개!</button>
+      <button class="btn-sub" id="nextRoundBtn">다음 라운드</button>
+      <button class="btn-danger" id="resetAllBtn">전체 초기화</button>
+    </div>
+  </div>
+
+  <div class="qr-drawer open" id="qrDrawer">
+    <div class="qr-card">
+      <div id="masterQr"></div>
+      <strong>📱 휴대폰으로 스캔</strong>
+      <span style="font-size:12px; color:#475569;">1대로 4팀 전환 · 4대 동시 연결 모두 OK</span>
+    </div>
+    <div class="qr-tip">
+      <p><strong>연결 방법 (가입·설치 없음!)</strong></p>
+      <p>1. 아이폰 카메라로 왼쪽 <strong>QR 코드</strong>를 스캔해 사파리로 열기</p>
+      <p>2. 팀(1~4번)을 고르고 <strong>[센서 켜기 & 연결]</strong> 누르기</p>
+      <p>3. 매트 블록에 고정하고 치면 <strong>0.1초 만에 여기로 점수가 날아와요!</strong></p>
+      <p style="margin-top:8px;">직접 주소: <code id="padUrlText"></code></p>
+    </div>
+  </div>
+
+  <!-- Power Breaking View -->
+  <section class="view active" id="view-power">
+    <div class="banner" id="powerBanner">1라운드 진행 중 · 매트 블록을 치면 점수가 자동 표출됩니다!</div>
+    <div class="grid-4" id="teamGrid"></div>
+    <div class="rank-panel">
+      <h2>🏆 팀 누적 순위</h2>
+      <div class="rank-list" id="rankList"></div>
+    </div>
+  </section>
+
+  <!-- Wireless Timing Kick View -->
+  <section class="view" id="view-timing">
+    <div class="timing-stage idle" id="timingStage">
+      <div class="timing-big" id="timingBig">준비</div>
+      <div class="timing-sub" id="timingSub">여기를 클릭하면 시작해요! ("차기!" 뜨자마자 매트 블록을 차면 자동 정지)</div>
+    </div>
+    <div class="rank-panel">
+      <h2>⚡ 무선 반응속도 랭킹 (빠를수록 1등)</h2>
+      <div class="rank-list" id="timingRank"></div>
+    </div>
+  </section>
+
+  <p class="note">※ 공용 실시간 통신 서버(EMQX WSS)를 통해 같은 방 번호의 기기끼리만 신호를 주고받습니다. 개인정보나 영상은 전송되지 않습니다.</p>
+</div>
+
+<script>
+(() => {
+  const TEAMS = [
+    { id: 1, key: 'blue', name: '청팀', mascot: '호랑이', img: 'team-tiger.png' },
+    { id: 2, key: 'white', name: '백팀', mascot: '드래곤', img: 'team-dragon.png' },
+    { id: 3, key: 'red', name: '홍팀', mascot: '로봇', img: 'team-robot.png' },
+    { id: 4, key: 'yellow', name: '황팀', mascot: '토끼', img: 'team-rabbit.png' },
+  ];
+
+  // Room ID
+  const params = new URLSearchParams(location.search);
+  let room = (params.get('room') || String(Math.floor(100000 + Math.random() * 900000))).replace(/[^0-9A-Za-z]/g, '').slice(0, 8);
+  const topicBase = `taekwon-arena/${room}`;
+
+  const state = {
+    round: 1,
+    hide: true,
+    voice: true,
+    revealed: false,
+    scores: { 1: { round: 0, total: 0, tries: 0, lastSeen: 0 }, 2: { round: 0, total: 0, tries: 0, lastSeen: 0 }, 3: { round: 0, total: 0, tries: 0, lastSeen: 0 }, 4: { round: 0, total: 0, tries: 0, lastSeen: 0 } },
+    timingRecords: []
+  };
+
+  // Audio / Voice
+  let audioCtx = null;
+  function getCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function beep(freq = 880, dur = 0.12, vol = 0.12, type = 'sine') {
+    try {
+      const ctx = getCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(vol, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + dur);
+    } catch (_) {}
+  }
+  function smashSound() {
+    try {
+      const ctx = getCtx();
+      const now = ctx.currentTime;
+      const bufSize = ctx.sampleRate * 0.18;
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.05));
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.35, now); g.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+      src.connect(g); g.connect(ctx.destination); src.start(now);
+      beep(130, 0.12, 0.18, 'sawtooth');
+    } catch (_) {}
+  }
+  function speak(text) {
+    if (!state.voice || !('speechSynthesis' in window)) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR'; u.rate = 1.05; u.pitch = 1.05;
+      speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  // QR Render
+  function padUrl() {
+    const base = location.href.split('?')[0].replace(/host\.html$/i, '').replace(/\/$/, '');
+    return `${base}/pad.html?room=${room}`;
+  }
+  function renderQR() {
+    document.getElementById('roomCode').textContent = room;
+    const url = padUrl();
+    document.getElementById('padUrlText').textContent = url;
+    const box = document.getElementById('masterQr');
+    box.innerHTML = '';
+    new QRCode(box, { text: url, width: 150, height: 150, colorDark: '#0b1220', colorLight: '#ffffff' });
+  }
+  renderQR();
+
+  // MQTT Client
+  let client = null;
+  const brokerDot = document.getElementById('brokerDot');
+  const brokerText = document.getElementById('brokerText');
+
+  function connectMqtt() {
+    if (client) { try { client.end(true); } catch (_) {} }
+    client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+      clientId: 'tkhost-' + Math.random().toString(16).slice(2, 10),
+      clean: true,
+      reconnectPeriod: 2000
+    });
+    client.on('connect', () => {
+      brokerDot.classList.add('ok');
+      brokerText.textContent = `연결됨 (방 ${room})`;
+      client.subscribe(`${topicBase}/to-host`);
+    });
+    client.on('reconnect', () => {
+      brokerDot.classList.remove('ok');
+      brokerText.textContent = '재연결 중…';
+    });
+    client.on('error', () => {
+      brokerDot.classList.remove('ok');
+      brokerText.textContent = '연결 오류';
+    });
+    client.on('message', (_, payload) => {
+      try {
+        const msg = JSON.parse(payload.toString());
+        handleIncoming(msg);
+      } catch (_) {}
+    });
+  }
+  function broadcastToPads(obj) {
+    if (client && client.connected) {
+      client.publish(`${topicBase}/to-pad`, JSON.stringify(obj));
+    }
+  }
+  connectMqtt();
+
+  function spawnSplinters(cardEl) {
+    const layer = cardEl.querySelector('.splinter-layer');
+    if (!layer) return;
+    layer.innerHTML = '';
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement('span');
+      s.className = 'splinter';
+      const ang = (Math.PI * 2 * i) / 18 + (Math.random() - 0.5) * 0.4;
+      const dist = 90 + Math.random() * 140;
+      s.style.setProperty('--dx', `${Math.cos(ang) * dist}px`);
+      s.style.setProperty('--dy', `${Math.sin(ang) * dist}px`);
+      s.style.setProperty('--rot', `${(Math.random() - 0.5) * 540}deg`);
+      layer.appendChild(s);
+    }
+  }
+
+  function handleHit(teamId, score) {
+    const sc = state.scores[teamId];
+    if (!sc) return;
+    sc.lastSeen = Date.now();
+    sc.round = score;
+    sc.tries = Math.min(3, sc.tries + 1);
+    state.revealed = false;
+    smashSound();
+    renderTeams(teamId);
+    const t = TEAMS.find(x => x.id === teamId);
+    document.getElementById('powerBanner').textContent = state.hide
+      ? `${t.id}번 ${t.name} 격파 완료! (결과 공개 전까지 숨김)`
+      : `${t.id}번 ${t.name} · ${score}점!`;
+  }
+
+  // Timing state
+  let timState = 'idle', timGoAt = 0, timTimer = null;
+  const timingStage = document.getElementById('timingStage');
+  const timingBig = document.getElementById('timingBig');
+  const timingSub = document.getElementById('timingSub');
+
+  function handleIncoming(msg) {
+    const teamId = Number(msg.team);
+    if (teamId >= 1 && teamId <= 4) {
+      state.scores[teamId].lastSeen = Date.now();
+    }
+    if (msg.type === 'ping') {
+      renderTeams();
+    } else if (msg.type === 'hit') {
+      if (timState === 'go') {
+        finishTiming(teamId);
+      } else {
+        handleHit(teamId, Number(msg.score) || 500);
+      }
+    } else if (msg.type === 'kick') {
+      if (timState === 'go') {
+        finishTiming(teamId);
+      }
+    }
+  }
+
+  function startTiming() {
+    clearTimeout(timTimer);
+    timState = 'waiting';
+    timingStage.className = 'timing-stage waiting';
+    timingBig.textContent = '준비…';
+    timingSub.textContent = '초록색 "차기!"가 뜨면 매트 블록을 차세요!';
+    speak('준비!');
+    broadcastToPads({ type: 'timing_wait' });
+    timTimer = setTimeout(() => {
+      timState = 'go';
+      timGoAt = performance.now();
+      timingStage.className = 'timing-stage go';
+      timingBig.textContent = '차기!!';
+      timingSub.textContent = '지금! 매트 블록을 차면 자동으로 멈춥니다!';
+      beep(1040, 0.14, 0.15);
+      speak('차기!');
+      broadcastToPads({ type: 'timing_go' });
+    }, 1400 + Math.floor(Math.random() * 2400));
+  }
+
+  function finishTiming(teamId) {
+    if (timState !== 'go') return;
+    const ms = Math.round(performance.now() - timGoAt);
+    timState = 'done';
+    const team = TEAMS.find(x => x.id === teamId);
+    timingStage.className = 'timing-stage done';
+    timingBig.textContent = `${(ms / 1000).toFixed(3)}초`;
+    timingSub.textContent = `${team ? `${team.id}번 ${team.name} · ` : ''}${ms < 260 ? '번개 발차기!' : ms < 420 ? '아주 빨라요!' : '좋아요!'} (다시 클릭해서 도전)`;
+    smashSound();
+    broadcastToPads({ type: 'timing_done', ms, team: teamId });
+    state.timingRecords.push({ name: team ? `${team.id}번 ${team.name}` : '직접 터치', ms });
+    state.timingRecords.sort((a, b) => a.ms - b.ms);
+    renderTimingRank();
+  }
+
+  timingStage.addEventListener('click', () => {
+    getCtx();
+    if (timState === 'idle' || timState === 'done') startTiming();
+    else if (timState === 'waiting') {
+      clearTimeout(timTimer);
+      timState = 'done';
+      timingStage.className = 'timing-stage idle';
+      timingBig.textContent = '부정 출발!';
+      timingSub.textContent = '너무 빨랐어요! 다시 클릭해서 시작';
+      beep(220, 0.2, 0.14, 'sawtooth');
+      speak('부정 출발!');
+    } else if (timState === 'go') {
+      finishTiming(0);
+    }
+  });
+
+  function renderTimingRank() {
+    const el = document.getElementById('timingRank');
+    if (!state.timingRecords.length) {
+      el.innerHTML = '<span style="color:var(--muted); font-size:13px;">아직 기록이 없어요</span>';
+      return;
+    }
+    el.innerHTML = state.timingRecords.slice(0, 8).map((r, i) =>
+      `<div class="rank-chip"><span>${i + 1}위</span><span>${r.name}</span><strong style="color:var(--gold);">${(r.ms / 1000).toFixed(3)}초</strong></div>`
+    ).join('');
+  }
+  renderTimingRank();
+
+  function renderTeams(flashTeamId = null) {
+    const grid = document.getElementById('teamGrid');
+    const maxRound = Math.max(...TEAMS.map(t => state.scores[t.id].round));
+    const now = Date.now();
+    grid.innerHTML = '';
+    TEAMS.forEach(t => {
+      const sc = state.scores[t.id];
+      const online = now - sc.lastSeen < 12000;
+      const showScore = !state.hide || state.revealed || sc.round === 0;
+      const isWinner = state.revealed && maxRound > 0 && sc.round === maxRound;
+      const card = document.createElement('div');
+      card.className = `team-card ${t.key}` + (isWinner ? ' winner' : '') + (flashTeamId === t.id ? ' flash' : '');
+      card.innerHTML = `
+        <div class="splinter-layer"></div>
+        <div class="card-top">
+          <span class="team-badge">${t.id}번 ${t.name} · ${t.mascot}</span>
+          <span class="phone-status ${online ? 'live' : ''}">● ${online ? '폰 연결됨' : '대기 중'}</span>
+        </div>
+        <div class="card-body">
+          <img class="mascot" src="${t.img}" alt="${t.name}" />
+          <div class="score-box">
+            <div class="score-num ${!showScore ? 'hidden' : ''}">${sc.round === 0 ? '---' : (showScore ? sc.round : '???')}</div>
+            <div class="tries">${[0,1,2].map(i => `<span class="try-dot ${i < sc.tries ? 'done' : ''}"></span>`).join('')}</div>
+          </div>
+        </div>
+        <div class="card-foot">
+          <span>누적 ${sc.total}점</span>
+          <button class="mini-btn" data-test="${t.id}">테스트 격파</button>
+        </div>
+      `;
+      card.querySelector('[data-test]').addEventListener('click', () => {
+        getCtx();
+        handleHit(t.id, Math.floor(420 + Math.random() * 520));
+      });
+      grid.appendChild(card);
+      if (flashTeamId === t.id) spawnSplinters(card);
+    });
+
+    const sorted = [...TEAMS].sort((a, b) => state.scores[b.id].total - state.scores[a.id].total);
+    document.getElementById('rankList').innerHTML = sorted.map((t, i) =>
+      `<div class="rank-chip"><span>${i + 1}위</span><span>${t.id}번 ${t.name}</span><strong style="color:var(--gold);">${state.scores[t.id].total}점</strong></div>`
+    ).join('');
+  }
+  renderTeams();
+  setInterval(() => renderTeams(), 5000);
+
+  // Controls
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${btn.dataset.tab}`).classList.add('active');
+    });
+  });
+
+  document.getElementById('toggleQrBtn').addEventListener('click', () => {
+    document.getElementById('qrDrawer').classList.toggle('open');
+  });
+  document.getElementById('newRoomBtn').addEventListener('click', () => {
+    room = String(Math.floor(100000 + Math.random() * 900000));
+    renderQR();
+    connectMqtt();
+  });
+  document.getElementById('voiceBtn').addEventListener('click', e => {
+    state.voice = !state.voice;
+    e.target.textContent = state.voice ? '음성 호령 ON' : '음성 호령 OFF';
+  });
+  document.getElementById('hideBtn').addEventListener('click', e => {
+    state.hide = !state.hide;
+    e.target.textContent = state.hide ? '점수 숨기기 ON' : '점수 숨기기 OFF';
+    renderTeams();
+  });
+  document.getElementById('revealBtn').addEventListener('click', () => {
+    getCtx();
+    state.revealed = true;
+    const best = Math.max(...TEAMS.map(t => state.scores[t.id].round));
+    TEAMS.forEach(t => { state.scores[t.id].total += state.scores[t.id].round; });
+    const winners = TEAMS.filter(t => best > 0 && state.scores[t.id].round === best);
+    if (winners.length) {
+      const names = winners.map(w => w.name).join(', ');
+      document.getElementById('powerBanner').textContent = `🏆 ${state.round}라운드 1등: ${names} (${best}점)!`;
+      speak(`결과 공개! ${names} 1등입니다!`);
+      beep(880, 0.14, 0.14); setTimeout(() => beep(1174, 0.25, 0.16), 140);
+    } else {
+      document.getElementById('powerBanner').textContent = '아직 격파 기록이 없어요!';
+    }
+    renderTeams();
+  });
+  document.getElementById('nextRoundBtn').addEventListener('click', () => {
+    state.round++;
+    state.revealed = false;
+    TEAMS.forEach(t => { state.scores[t.id].round = 0; });
+    document.getElementById('powerBanner').textContent = `${state.round}라운드 시작! 매트 블록을 치세요!`;
+    speak(`${state.round}라운드 시작!`);
+    renderTeams();
+  });
+  document.getElementById('resetAllBtn').addEventListener('click', () => {
+    state.round = 1; state.revealed = false; state.timingRecords = [];
+    TEAMS.forEach(t => { state.scores[t.id].round = 0; state.scores[t.id].total = 0; state.scores[t.id].tries = 0; });
+    document.getElementById('powerBanner').textContent = '초기화 완료! 새 경기를 시작하세요.';
+    renderTeams(); renderTimingRank();
+  });
+})();
+</script>
+</body>
+</html>
