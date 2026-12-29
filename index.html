@@ -1,0 +1,2477 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>태권 대결판</title>
+<style>
+  /*
+   * Off-the-phone ideas:
+   * 1. Real Taekwondo arena LED electronic scoreboard (deep slate ground, sharp Chung blue & Hong red panels, glowing clock)
+   * 2. Pine wood breaking-board rack stamped with red dojo marks
+   * 3. Coach's plastic whistle and laminated round card
+   *
+   * Chosen look: Real Taekwondo arena LED scoreboard!
+   * Ground: Crisp high-contrast arena slate (#0E1626) so huge digits read clearly from across the dojang
+   * in both daylight and evening classes. Chung (#2563EB) vs Hong (#E11D48) face off with gold (#FACC15) timer accents.
+   */
+  :root {
+    --bg: #0e1626;
+    --panel: #162136;
+    --panel-2: #1e2d48;
+    --border: #2c4063;
+    --ink: #f8fafc;
+    --muted: #9eb2d1;
+    --chung: #2563eb;
+    --chung-soft: rgba(37, 99, 235, 0.18);
+    --hong: #e11d48;
+    --hong-soft: rgba(225, 29, 72, 0.18);
+    --gold: #facc15;
+    --green: #16a34a;
+    --orange: #f97316;
+    --purple: #7c3aed;
+    --wood: #e4b87e;
+    --wood-edge: #9e6b35;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    overflow-x: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.4;
+  }
+
+  button, input, select {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 14px 14px calc(30px + env(safe-area-inset-bottom));
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    margin: 0;
+    font-family: "Do Hyeon", Jua, Pretendard, sans-serif;
+    font-size: clamp(24px, 5vw, 32px);
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+  }
+  .brand span { color: var(--gold); }
+
+  .top-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .chip-btn {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--panel);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .chip-btn.active {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* Mode Switcher */
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 7px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 680px) {
+    .mode-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .mode-btn {
+    min-height: 48px;
+    padding: 6px 4px;
+    border-radius: 14px;
+    border: 2px solid var(--border);
+    background: var(--panel);
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 16px;
+    cursor: pointer;
+    transition: transform 0.08s ease;
+    white-space: nowrap;
+  }
+  .mode-btn:active { transform: scale(0.97); }
+  .mode-btn.active[data-mode="team3"] { background: #eab308; border-color: #fef08a; color: #111827; }
+  .mode-btn.active[data-mode="spar"] { background: var(--hong); border-color: #fda4af; color: #fff; }
+  .mode-btn.active[data-mode="speed"] { background: var(--chung); border-color: #93c5fd; color: #fff; }
+  .mode-btn.active[data-mode="break"] { background: var(--orange); border-color: #fdba74; color: #fff; }
+  .mode-btn.active[data-mode="timing"] { background: var(--green); border-color: #86efac; color: #fff; }
+  .mode-btn.active[data-mode="tourney"] { background: var(--purple); border-color: #c4b5fd; color: #fff; }
+
+  /* 4-Team Mascot Sensor Relay Arena */
+  .team3-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .team3-title {
+    margin: 0;
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: clamp(22px, 5vw, 28px);
+    color: var(--ink);
+  }
+  .team3-title span { color: var(--gold); }
+  .t3-relay-btn {
+    width: 100%;
+    min-height: 54px;
+    margin-bottom: 12px;
+    border-radius: 16px;
+    border: 2px solid #fef08a;
+    background: linear-gradient(135deg, #eab308, #f97316);
+    color: #111827;
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 20px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(234, 179, 8, 0.25);
+  }
+  .t3-relay-btn:active { transform: scale(0.98); }
+  .team3-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .t3-card {
+    border-radius: 18px;
+    overflow: hidden;
+    border: 2.5px solid var(--border);
+    background: var(--panel-2);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    transition: transform 0.12s ease, box-shadow 0.2s ease;
+  }
+  .t3-card.blue { border-color: #3b82f6; }
+  .t3-card.white { border-color: #5eead4; }
+  .t3-card.red { border-color: #fb7185; }
+  .t3-card.yellow { border-color: #facc15; }
+  .t3-card.active-turn {
+    box-shadow: 0 0 0 3px #facc15, 0 0 24px rgba(250, 204, 21, 0.45);
+    transform: scale(1.015);
+  }
+  .t3-card.smash {
+    animation: t3Smash 0.45s ease;
+  }
+  @keyframes t3Smash {
+    0% { transform: scale(1); }
+    20% { transform: scale(1.06) rotate(-1.5deg); }
+    45% { transform: scale(0.97) rotate(1.5deg); }
+    70% { transform: scale(1.02); }
+    100% { transform: scale(1); }
+  }
+  .t3-img-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: #090f1b;
+  }
+  .t3-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .t3-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 14px;
+    color: #fff;
+    background: rgba(15, 23, 42, 0.8);
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+  }
+  .t3-card.blue .t3-badge { background: rgba(37, 99, 235, 0.92); }
+  .t3-card.white .t3-badge { background: rgba(20, 184, 166, 0.92); }
+  .t3-card.red .t3-badge { background: rgba(225, 29, 72, 0.92); }
+  .t3-card.yellow .t3-badge { background: rgba(202, 138, 4, 0.94); }
+  .t3-dots {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    display: flex;
+    gap: 4px;
+    padding: 4px 7px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.72);
+  }
+  .t3-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+  }
+  .t3-dot.done {
+    background: var(--gold);
+    border-color: #fef08a;
+  }
+  .t3-done-tag {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #111827;
+    background: #fde047;
+  }
+  .t3-body {
+    padding: 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .t3-score-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0 2px;
+  }
+  .t3-score-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .t3-score-val {
+    font-family: "Barlow Condensed", "Do Hyeon", sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--gold);
+    line-height: 1;
+  }
+  .t3-sensor-btn {
+    width: 100%;
+    min-height: 44px;
+    border: none;
+    border-radius: 12px;
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 16px;
+    cursor: pointer;
+    color: #fff;
+    border: 1.5px solid rgba(255,255,255,0.28);
+  }
+  .t3-card.blue .t3-sensor-btn { background: var(--chung); border-color: #93c5fd; }
+  .t3-card.white .t3-sensor-btn { background: #0d9488; border-color: #5eead4; }
+  .t3-card.red .t3-sensor-btn { background: var(--hong); border-color: #fda4af; }
+  .t3-card.yellow .t3-sensor-btn { background: #ca8a04; border-color: #fde047; color: #fff; }
+  .t3-mini-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .t3-btn {
+    min-height: 36px;
+    border-radius: 9px;
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--border);
+  }
+  .team3-controls {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 0.9fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  @media (max-width: 520px) {
+    .team3-controls {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Sensor Capture Overlay */
+  .sensor-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(6, 10, 20, 0.9);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    backdrop-filter: blur(6px);
+  }
+  .sensor-modal.open { display: flex; }
+  .sensor-box {
+    width: 100%;
+    max-width: 420px;
+    background: var(--panel);
+    border: 2.5px solid var(--gold);
+    border-radius: 24px;
+    padding: 18px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .sensor-img {
+    width: 148px;
+    height: 148px;
+    border-radius: 20px;
+    object-fit: cover;
+    margin: 0 auto 10px;
+    border: 3px solid var(--gold);
+    display: block;
+  }
+  .sensor-team {
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 28px;
+    margin: 0 0 4px;
+  }
+  .sensor-state {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--gold);
+    margin: 0 0 12px;
+    min-height: 24px;
+  }
+  .sensor-big {
+    font-family: "Barlow Condensed", "Do Hyeon", sans-serif;
+    font-size: 64px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1;
+    margin: 4px 0 12px;
+  }
+  .sensor-meter {
+    width: 100%;
+    height: 18px;
+    background: #090f1b;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1.5px solid var(--border);
+    margin-bottom: 14px;
+  }
+  .sensor-meter-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+    transition: width 0.08s linear;
+  }
+  .sensor-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .splinter-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .splinter {
+    position: absolute;
+    top: 42%;
+    left: 50%;
+    width: 18px;
+    height: 7px;
+    background: linear-gradient(90deg, #d97706, #fde68a);
+    border-radius: 2px;
+    animation: flyOut 0.65s ease-out forwards;
+  }
+  @keyframes flyOut {
+    0% { transform: translate(-50%, -50%) rotate(0deg) scale(1); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.4); opacity: 0; }
+  }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Card Surface */
+  .board {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 22px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  /* Sub-toggle inside breaking */
+  .sub-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .sub-tab {
+    min-height: 44px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    background: var(--panel-2);
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 17px;
+    cursor: pointer;
+  }
+  .sub-tab.active {
+    background: var(--orange);
+    border-color: #fdba74;
+    color: #fff;
+  }
+  .sub-view { display: none; }
+  .sub-view.active { display: block; }
+
+  /* Clock Strip */
+  .clock-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: #090f1b;
+    border: 2px solid var(--border);
+    margin-bottom: 12px;
+  }
+
+  .round-pill {
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 17px;
+    color: #fff;
+    background: var(--panel-2);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 10px;
+    min-height: 44px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .clock-digits {
+    font-family: "Barlow Condensed", "Do Hyeon", monospace;
+    font-size: clamp(36px, 9vw, 54px);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+  }
+  .clock-digits.urgent { color: #fb7185; }
+
+  .clock-controls { display: flex; gap: 6px; }
+
+  .small-act {
+    min-height: 44px;
+    min-width: 54px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: none;
+    background: var(--gold);
+    color: #111827;
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 16px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .small-act.alt {
+    background: var(--panel-2);
+    color: var(--ink);
+    border: 1.5px solid var(--border);
+  }
+
+  .preset-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .preset-btn {
+    flex: 1;
+    min-width: 60px;
+    min-height: 40px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--panel-2);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .preset-btn.active {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* Sparring Split Arena */
+  .split-arena {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .side-panel {
+    border-radius: 20px;
+    padding: 12px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .side-panel.chung {
+    background: var(--chung-soft);
+    border: 2px solid var(--chung);
+  }
+  .side-panel.hong {
+    background: var(--hong-soft);
+    border: 2px solid var(--hong);
+  }
+
+  .side-name-input {
+    width: 100%;
+    text-align: center;
+    background: rgba(9, 15, 27, 0.45);
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
+    min-height: 40px;
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 19px;
+    color: #fff;
+    padding: 0 6px;
+  }
+
+  .big-score {
+    text-align: center;
+    font-family: "Barlow Condensed", "Do Hyeon", sans-serif;
+    font-size: clamp(62px, 16vw, 104px);
+    font-weight: 700;
+    line-height: 0.95;
+    padding: 4px 0;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+  }
+
+  .gamjeom-line {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fcd34d;
+    min-height: 18px;
+  }
+
+  .score-btn {
+    min-height: 46px;
+    border: none;
+    border-radius: 12px;
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 17px;
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.08s ease;
+    padding: 0 6px;
+  }
+  .score-btn:active { transform: scale(0.96); }
+  .chung .score-btn { background: var(--chung); }
+  .chung .score-btn.sec { background: #1e3a8a; }
+  .chung .score-btn.spin { background: #1e40af; border: 1.5px solid #93c5fd; }
+  .hong .score-btn { background: var(--hong); }
+  .hong .score-btn.sec { background: #881337; }
+  .hong .score-btn.spin { background: #9f1239; border: 1.5px solid #fda4af; }
+  .score-btn.pen {
+    background: rgba(15, 23, 42, 0.72);
+    border: 1.5px solid rgba(255, 255, 255, 0.24);
+    font-size: 14px;
+    min-height: 42px;
+  }
+
+  .score-two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .utility-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .banner {
+    display: none;
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: 16px;
+    background: rgba(250, 204, 21, 0.14);
+    border: 2px solid var(--gold);
+    text-align: center;
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 24px;
+    color: var(--gold);
+  }
+  .banner.show { display: block; }
+
+  /* Speed Kick, Power & Timing Big Pads */
+  .mega-pad {
+    width: 100%;
+    min-height: 220px;
+    border-radius: 24px;
+    border: 3px solid var(--chung);
+    background: linear-gradient(180deg, #1d4ed8 0%, #172554 100%);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.06s ease;
+    padding: 18px 12px;
+    text-align: center;
+  }
+  .mega-pad:active { transform: scale(0.975); }
+  .mega-pad.pulse { filter: brightness(1.25); }
+
+  .mega-pad.power-pad {
+    border-color: var(--orange);
+    background: linear-gradient(180deg, #c2410c 0%, #431407 100%);
+  }
+  .mega-pad.timing-wait {
+    border-color: var(--orange);
+    background: linear-gradient(180deg, #9a3412 0%, #431407 100%);
+  }
+  .mega-pad.timing-go {
+    border-color: var(--gold);
+    background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  }
+  .mega-pad.timing-bad {
+    border-color: #fb7185;
+    background: linear-gradient(180deg, #be123c 0%, #4c0519 100%);
+  }
+
+  .mega-num {
+    font-family: "Barlow Condensed", "Do Hyeon", sans-serif;
+    font-size: clamp(64px, 19vw, 108px);
+    font-weight: 700;
+    line-height: 0.95;
+    font-variant-numeric: tabular-nums;
+  }
+  .mega-label {
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 24px;
+    color: var(--gold);
+  }
+  .mega-sub {
+    font-size: 14px;
+    font-weight: 600;
+    color: #dbeafe;
+  }
+
+  /* Power gauge */
+  .power-gauge {
+    width: 100%;
+    height: 22px;
+    border-radius: 999px;
+    background: #090f1b;
+    border: 2px solid var(--border);
+    overflow: hidden;
+    margin: 12px 0 8px;
+  }
+  .power-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #facc15 0%, #f97316 55%, #ef4444 100%);
+    transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .name-save-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .name-save-row input {
+    flex: 1;
+    min-width: 0;
+    min-height: 46px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: #090f1b;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  /* Breaking Boards */
+  .board-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    min-height: 118px;
+    justify-content: flex-end;
+    padding: 8px 0;
+  }
+
+  .plank {
+    width: 82%;
+    max-width: 210px;
+    height: 16px;
+    border-radius: 4px;
+    background: var(--wood);
+    border: 2px solid var(--wood-edge);
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .plank.broken {
+    opacity: 0.28;
+    transform: scaleX(0.9) rotate(-3deg);
+    background: repeating-linear-gradient(90deg, var(--wood) 0 46%, transparent 46% 54%, var(--wood) 54% 100%);
+  }
+
+  /* Tournament Bracket */
+  .t-inputs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin: 10px 0 12px;
+  }
+  .t-inputs input {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: #090f1b;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .round-section {
+    margin-bottom: 14px;
+  }
+  .round-heading {
+    margin: 0 0 8px;
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 19px;
+    color: var(--gold);
+  }
+  .match-card {
+    background: var(--panel-2);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 10px;
+    margin-bottom: 8px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+  }
+  .match-vs {
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .t-player-btn {
+    min-height: 46px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    background: #0f172a;
+    color: #fff;
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 17px;
+    cursor: pointer;
+    padding: 4px 8px;
+  }
+  .t-player-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .t-player-btn.win {
+    background: var(--purple);
+    border-color: #c4b5fd;
+    color: #fff;
+  }
+
+  /* Ranking list */
+  .rank-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .rank-title {
+    margin: 0;
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 20px;
+    font-weight: 400;
+  }
+  .rank-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .rank-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--panel-2);
+    border: 1.5px solid var(--border);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .rank-score {
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 20px;
+    color: var(--gold);
+  }
+  .empty {
+    text-align: center;
+    padding: 18px 8px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(80px);
+    background: #f8fafc;
+    color: #0e1626;
+    padding: 11px 18px;
+    border-radius: 999px;
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 17px;
+    opacity: 0;
+    transition: transform 0.22s ease, opacity 0.22s ease;
+    pointer-events: none;
+    z-index: 30;
+    white-space: nowrap;
+  }
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  .footer-link-wrap {
+    text-align: center;
+    margin-top: 8px;
+  }
+  .footer-link {
+    display: inline-block;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    color: var(--gold);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <h1 class="brand">태권 <span>대결판</span></h1>
+    <div class="top-actions">
+      <button type="button" class="chip-btn active" id="voiceBtn">호령 켜짐</button>
+      <button type="button" class="chip-btn active" id="soundBtn">효과음 ON</button>
+    </div>
+  </header>
+
+  <nav class="mode-grid" role="tablist" aria-label="게임 선택">
+    <button type="button" class="mode-btn active" data-mode="team3">팀 격파</button>
+    <button type="button" class="mode-btn" data-mode="spar">겨루기</button>
+    <button type="button" class="mode-btn" data-mode="speed">스피드</button>
+    <button type="button" class="mode-btn" data-mode="break">격파·위력</button>
+    <button type="button" class="mode-btn" data-mode="timing">타이밍</button>
+    <button type="button" class="mode-btn" data-mode="tourney">토너먼트</button>
+  </nav>
+
+  <!-- 0. 4-TEAM SENSOR RELAY ARENA -->
+  <section class="view active" id="view-team3">
+    <div class="board">
+      <div class="team3-header">
+        <h2 class="team3-title">릴레이 위력 격파! <span id="t3RoundLabel">1번째 도전</span></h2>
+        <button type="button" class="chip-btn active" id="t3HideBtn">점수 숨기기 ON</button>
+      </div>
+
+      <button type="button" class="t3-relay-btn" id="t3RelayStartBtn">▶ 1→2→3→4번 순서대로 센서 측정 시작</button>
+
+      <div class="team3-grid" id="t3Grid"></div>
+
+      <div class="team3-controls">
+        <button type="button" class="small-act" id="t3RevealBtn" style="min-height:50px;font-size:18px;">결과 공개!</button>
+        <button type="button" class="chip-btn" id="t3NextRoundBtn" style="min-height:50px;font-size:16px;">다음 라운드 준비</button>
+        <button type="button" class="chip-btn" id="t3ResetAllBtn" style="min-height:50px;font-size:15px;">전체 초기화</button>
+      </div>
+
+      <div class="banner" id="t3Banner"></div>
+    </div>
+
+    <div class="board">
+      <div class="rank-head">
+        <h2 class="rank-title">팀 누적 순위</h2>
+        <span id="t3StatusText" style="font-size:13px;font-weight:700;color:var(--gold);">결과 대기 중…</span>
+      </div>
+      <div class="rank-list" id="t3RankList"></div>
+    </div>
+  </section>
+
+  <!-- Sensor Capture Modal -->
+  <div class="sensor-modal" id="sensorModal" role="dialog" aria-modal="true">
+    <div class="sensor-box" id="sensorBox">
+      <div class="splinter-layer" id="splinterLayer"></div>
+      <img class="sensor-img" id="sensorImg" src="team-tiger.png" alt="" />
+      <h3 class="sensor-team" id="sensorTeamLabel">1번 청팀 · 호랑이</h3>
+      <p class="sensor-state" id="sensorState">센서 준비 중…</p>
+      <div class="sensor-big" id="sensorScoreBig">---</div>
+      <div class="sensor-meter"><div class="sensor-meter-fill" id="sensorMeterFill"></div></div>
+      <div class="sensor-actions">
+        <button type="button" class="small-act" id="sensorTapTestBtn" style="min-height:48px;font-size:15px;">터치로 격파 테스트</button>
+        <button type="button" class="chip-btn" id="sensorCloseBtn" style="min-height:48px;font-size:15px;">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. SPARRING -->
+  <section class="view" id="view-spar">
+    <div class="board">
+      <div class="preset-row" aria-label="라운드 시간">
+        <button type="button" class="preset-btn" data-spsec="30">30초</button>
+        <button type="button" class="preset-btn active" data-spsec="60">1분</button>
+        <button type="button" class="preset-btn" data-spsec="90">1분 30초</button>
+        <button type="button" class="preset-btn" data-spsec="120">2분</button>
+      </div>
+
+      <div class="clock-strip">
+        <button type="button" class="round-pill" id="sparRoundBtn">1라운드</button>
+        <div class="clock-digits" id="sparClock">01:00</div>
+        <div class="clock-controls">
+          <button type="button" class="small-act" id="sparStartBtn">시작</button>
+          <button type="button" class="small-act alt" id="sparResetTimeBtn">리셋</button>
+        </div>
+      </div>
+
+      <div class="split-arena">
+        <div class="side-panel chung">
+          <input class="side-name-input" id="chungName" value="청팀" maxlength="8" aria-label="청팀 이름" />
+          <div class="big-score" id="chungScore">0</div>
+          <div class="gamjeom-line" id="chungPenTxt"></div>
+          <button type="button" class="score-btn" data-side="chung" data-pts="2" data-label="몸통">+2 몸통</button>
+          <button type="button" class="score-btn sec" data-side="chung" data-pts="3" data-label="얼굴">+3 얼굴</button>
+          <div class="score-two">
+            <button type="button" class="score-btn sec" data-side="chung" data-pts="4" data-label="뒤차기">뒤차기 +4</button>
+            <button type="button" class="score-btn sec" data-side="chung" data-pts="4" data-label="돌개차기">돌개 +4</button>
+          </div>
+          <button type="button" class="score-btn spin" data-side="chung" data-pts="6" data-label="뒤후리기">+6 뒤후리기</button>
+          <button type="button" class="score-btn pen" data-side="chung" data-pen="1">감점 (상대 +1)</button>
+        </div>
+
+        <div class="side-panel hong">
+          <input class="side-name-input" id="hongName" value="홍팀" maxlength="8" aria-label="홍팀 이름" />
+          <div class="big-score" id="hongScore">0</div>
+          <div class="gamjeom-line" id="hongPenTxt"></div>
+          <button type="button" class="score-btn" data-side="hong" data-pts="2" data-label="몸통">+2 몸통</button>
+          <button type="button" class="score-btn sec" data-side="hong" data-pts="3" data-label="얼굴">+3 얼굴</button>
+          <div class="score-two">
+            <button type="button" class="score-btn sec" data-side="hong" data-pts="4" data-label="뒤차기">뒤차기 +4</button>
+            <button type="button" class="score-btn sec" data-side="hong" data-pts="4" data-label="돌개차기">돌개 +4</button>
+          </div>
+          <button type="button" class="score-btn spin" data-side="hong" data-pts="6" data-label="뒤후리기">+6 뒤후리기</button>
+          <button type="button" class="score-btn pen" data-side="hong" data-pen="1">감점 (상대 +1)</button>
+        </div>
+      </div>
+
+      <div class="banner" id="sparBanner"></div>
+
+      <div class="utility-row">
+        <button type="button" class="chip-btn" id="sparUndoBtn">방금 취소</button>
+        <button type="button" class="chip-btn" id="sparResetAllBtn">점수 초기화</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. SPEED KICK -->
+  <section class="view" id="view-speed">
+    <div class="board">
+      <div class="preset-row" aria-label="스피드 시간">
+        <button type="button" class="preset-btn active" data-spdsec="10">10초</button>
+        <button type="button" class="preset-btn" data-spdsec="20">20초</button>
+        <button type="button" class="preset-btn" data-spdsec="30">30초</button>
+      </div>
+
+      <div class="clock-strip">
+        <button type="button" class="round-pill" id="spdSensorBtn">터치 모드</button>
+        <div class="clock-digits" id="spdClock">10</div>
+        <div class="clock-controls">
+          <button type="button" class="small-act" id="spdStartBtn">시작</button>
+          <button type="button" class="small-act alt" id="spdResetBtn">리셋</button>
+        </div>
+      </div>
+
+      <div class="mega-pad" id="spdPad" role="button" tabindex="0">
+        <div class="mega-num" id="spdCount">0</div>
+        <div class="mega-label" id="spdLabel">시작 누르고 터치!</div>
+        <div class="mega-sub" id="spdSub">폰을 미트 뒤에서 흔들거나 직접 눌러서 측정할 수 있어요</div>
+      </div>
+
+      <div class="name-save-row">
+        <input id="spdPlayerInput" placeholder="이름 입력 (예: 민준)" maxlength="10" />
+        <button type="button" class="small-act" id="spdSaveBtn" style="min-width:94px;">기록 저장</button>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="rank-head">
+        <h2 class="rank-title">스피드 발차기 랭킹</h2>
+        <button type="button" class="chip-btn" id="spdClearRankBtn" style="min-height:36px;">비우기</button>
+      </div>
+      <div class="rank-list" id="spdRankList"></div>
+    </div>
+  </section>
+
+  <!-- 3. BOARD BREAKING & POWER -->
+  <section class="view" id="view-break">
+    <div class="sub-toggle">
+      <button type="button" class="sub-tab active" data-sub="board">송판 대결</button>
+      <button type="button" class="sub-tab" data-sub="power">위력 측정</button>
+    </div>
+
+    <!-- 3A. Board Breaking Battle -->
+    <div class="sub-view active" id="sub-board">
+      <div class="board">
+        <div class="preset-row" aria-label="목표 송판 수">
+          <button type="button" class="preset-btn" data-brkgoal="3">3장</button>
+          <button type="button" class="preset-btn active" data-brkgoal="5">5장</button>
+          <button type="button" class="preset-btn" data-brkgoal="7">7장</button>
+          <button type="button" class="preset-btn" data-brkgoal="10">10장</button>
+        </div>
+
+        <div class="split-arena">
+          <div class="side-panel chung">
+            <input class="side-name-input" id="brkChungName" value="청팀" maxlength="8" />
+            <div class="board-stack" id="brkChungStack"></div>
+            <div class="gamjeom-line" id="brkChungTxt">0 / 5장 격파</div>
+            <button type="button" class="score-btn" id="brkChungHitBtn">격파 성공! (+1)</button>
+            <button type="button" class="score-btn pen" id="brkChungUndoBtn">되돌리기</button>
+          </div>
+
+          <div class="side-panel hong">
+            <input class="side-name-input" id="brkHongName" value="홍팀" maxlength="8" />
+            <div class="board-stack" id="brkHongStack"></div>
+            <div class="gamjeom-line" id="brkHongTxt">0 / 5장 격파</div>
+            <button type="button" class="score-btn" id="brkHongHitBtn">격파 성공! (+1)</button>
+            <button type="button" class="score-btn pen" id="brkHongUndoBtn">되돌리기</button>
+          </div>
+        </div>
+
+        <div class="banner" id="brkBanner"></div>
+
+        <div class="utility-row">
+          <button type="button" class="chip-btn" id="brkResetBtn">새 대결 시작</button>
+          <button type="button" class="chip-btn" id="brkSaveBtn">결과 저장</button>
+        </div>
+      </div>
+
+      <div class="board">
+        <div class="rank-head">
+          <h2 class="rank-title">격파 대결 전적</h2>
+          <button type="button" class="chip-btn" id="brkClearBtn" style="min-height:36px;">비우기</button>
+        </div>
+        <div class="rank-list" id="brkLogList"></div>
+      </div>
+    </div>
+
+    <!-- 3B. Power Peak Meter -->
+    <div class="sub-view" id="sub-power">
+      <div class="board">
+        <div class="clock-strip">
+          <button type="button" class="round-pill" id="pwrSensorBtn">센서 켜기</button>
+          <div class="clock-digits" id="pwrMaxPeak">0</div>
+          <div class="clock-controls">
+            <button type="button" class="small-act" id="pwrArmBtn">측정 시작</button>
+          </div>
+        </div>
+
+        <div class="mega-pad power-pad" id="pwrPad" role="button" tabindex="0">
+          <div class="mega-num" id="pwrScore">0</div>
+          <div class="mega-label" id="pwrLabel">파워 점수 (최대 999)</div>
+          <div class="mega-sub" id="pwrSub">"센서 켜기 → 측정 시작" 후 흔들림을 주거나, 여기를 연타해 테스트하세요!</div>
+        </div>
+
+        <div class="power-gauge"><div class="power-fill" id="pwrFill"></div></div>
+
+        <div class="name-save-row">
+          <input id="pwrPlayerInput" placeholder="이름 입력 (예: 도윤)" maxlength="10" />
+          <button type="button" class="small-act" id="pwrSaveBtn" style="min-width:94px;">기록 저장</button>
+        </div>
+      </div>
+
+      <div class="board">
+        <div class="rank-head">
+          <h2 class="rank-title">위력 격파 파워 랭킹</h2>
+          <button type="button" class="chip-btn" id="pwrClearRankBtn" style="min-height:36px;">비우기</button>
+        </div>
+        <div class="rank-list" id="pwrRankList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. TIMING KICK -->
+  <section class="view" id="view-timing">
+    <div class="board">
+      <div class="mega-pad timing-wait" id="timPad" role="button" tabindex="0">
+        <div class="mega-num" id="timResult">준비</div>
+        <div class="mega-label" id="timLabel">여기를 눌러 시작!</div>
+        <div class="mega-sub" id="timSub">"차기!" 신호가 뜨자마자 번개처럼 눌러 보세요</div>
+      </div>
+
+      <div class="name-save-row">
+        <input id="timPlayerInput" placeholder="이름 입력 (예: 서연)" maxlength="10" />
+        <button type="button" class="small-act" id="timSaveBtn" style="min-width:94px;">기록 저장</button>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="rank-head">
+        <h2 class="rank-title">반응속도 랭킹 (빠를수록 1등!)</h2>
+        <button type="button" class="chip-btn" id="timClearRankBtn" style="min-height:36px;">비우기</button>
+      </div>
+      <div class="rank-list" id="timRankList"></div>
+    </div>
+  </section>
+
+  <!-- 5. TOURNAMENT BRACKET -->
+  <section class="view" id="view-tourney">
+    <div class="board">
+      <div class="preset-row" aria-label="참가 인원">
+        <button type="button" class="preset-btn active" data-tsize="4">4강</button>
+        <button type="button" class="preset-btn" data-tsize="8">8강</button>
+      </div>
+
+      <div class="t-inputs" id="tInputs"></div>
+
+      <div class="utility-row" style="margin-top:0;">
+        <button type="button" class="small-act" id="tShuffleBtn">랜덤 섞고 대진표 만들기</button>
+        <button type="button" class="chip-btn" id="tResetBtn">초기화</button>
+      </div>
+    </div>
+
+    <div class="board" id="tBracketBoard" style="display:none;">
+      <div id="tBracketWrap"></div>
+      <div class="banner" id="tChampBanner"></div>
+    </div>
+  </section>
+
+  <div class="footer-link-wrap">
+    <a class="footer-link" href="prompt:태권 대결판에 기능 더 추가하고 싶어!">사범님 아이디어 더 붙이기</a>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  // Audio + Korean Voice (Horyeong)
+  let soundOn = true;
+  let voiceOn = true;
+  let audioCtx = null;
+
+  function getCtx() {
+    if (!soundOn) return null;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function beep(freq, dur, vol, type) {
+    const ctx = getCtx();
+    if (!ctx) return;
+    try {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type || "triangle";
+      o.frequency.value = freq;
+      g.gain.value = vol || 0.1;
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start();
+      o.stop(ctx.currentTime + (dur || 0.08));
+    } catch (e) {}
+  }
+  function speak(text) {
+    if (!voiceOn) return;
+    try {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "ko-KR";
+      u.rate = 1.08;
+      u.pitch = 1.0;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function buzzEnd() {
+    beep(240, 0.35, 0.14, "sawtooth");
+    setTimeout(() => beep(200, 0.45, 0.14, "sawtooth"), 220);
+  }
+  function cheer() {
+    [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.12, 0.11), i * 85));
+  }
+  function vibe(ms) {
+    try { if (navigator.vibrate) navigator.vibrate(ms || 30); } catch (e) {}
+  }
+
+  // Toast
+  const toastEl = document.getElementById("toast");
+  let toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1900);
+  }
+
+  // Header toggles
+  const soundBtn = document.getElementById("soundBtn");
+  const voiceBtn = document.getElementById("voiceBtn");
+  soundBtn.addEventListener("click", () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? "효과음 ON" : "효과음 OFF";
+    soundBtn.classList.toggle("active", soundOn);
+    if (soundOn) beep(700, 0.06, 0.08);
+  });
+  voiceBtn.addEventListener("click", () => {
+    voiceOn = !voiceOn;
+    voiceBtn.textContent = voiceOn ? "호령 켜짐" : "호령 꺼짐";
+    voiceBtn.classList.toggle("active", voiceOn);
+    if (voiceOn) speak("준비!");
+  });
+
+  // Main mode switching
+  document.querySelectorAll(".mode-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("view-" + btn.dataset.mode).classList.add("active");
+      beep(620, 0.04, 0.06);
+    });
+  });
+
+  // Sub-tabs inside breaking
+  document.querySelectorAll(".sub-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".sub-tab").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".sub-view").forEach(v => v.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("sub-" + btn.dataset.sub).classList.add("active");
+      beep(580, 0.04, 0.06);
+    });
+  });
+
+  // Storage helpers
+  function readByPrefix(prefix) {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(prefix)) {
+        try {
+          const obj = JSON.parse(localStorage.getItem(k));
+          if (obj) out.push({ key: k, ...obj });
+        } catch (e) {}
+      }
+    }
+    return out;
+  }
+  function clearByPrefix(prefix) {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(prefix)) keys.push(k);
+    }
+    keys.forEach(k => localStorage.removeItem(k));
+  }
+
+  // ---------- 1. SPARRING (Official: 몸통 2, 얼굴 3, 뒤차기 4, 돌개차기 4, 뒤후리기 6) ----------
+  let sparDuration = 60, sparLeft = 60, sparRound = 1, sparRunning = false, sparTimer = null;
+  let chung = 0, hong = 0, chungPen = 0, hongPen = 0;
+  let sparHistory = [];
+
+  const sparClock = document.getElementById("sparClock");
+  const sparRoundBtn = document.getElementById("sparRoundBtn");
+  const sparStartBtn = document.getElementById("sparStartBtn");
+  const chungScoreEl = document.getElementById("chungScore");
+  const hongScoreEl = document.getElementById("hongScore");
+  const chungPenTxt = document.getElementById("chungPenTxt");
+  const hongPenTxt = document.getElementById("hongPenTxt");
+  const chungNameEl = document.getElementById("chungName");
+  const hongNameEl = document.getElementById("hongName");
+  const sparBanner = document.getElementById("sparBanner");
+
+  function fmtTime(sec) {
+    return `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+  }
+  function renderSpar() {
+    chungScoreEl.textContent = String(chung);
+    hongScoreEl.textContent = String(hong);
+    chungPenTxt.textContent = chungPen > 0 ? `감점 ${chungPen}회` : "";
+    hongPenTxt.textContent = hongPen > 0 ? `감점 ${hongPen}회` : "";
+    sparClock.textContent = fmtTime(sparLeft);
+    sparClock.classList.toggle("urgent", sparLeft <= 10 && sparLeft > 0);
+    sparRoundBtn.textContent = `${sparRound}라운드`;
+  }
+  function stopSpar() {
+    sparRunning = false;
+    clearInterval(sparTimer);
+    sparStartBtn.textContent = "시작";
+  }
+  function showSparWinner() {
+    const cn = chungNameEl.value.trim() || "청팀";
+    const hn = hongNameEl.value.trim() || "홍팀";
+    if (chung > hong) {
+      sparBanner.textContent = `${cn} 승리! (${chung} : ${hong})`;
+      speak(`${cn} 승리!`);
+    } else if (hong > chung) {
+      sparBanner.textContent = `${hn} 승리! (${chung} : ${hong})`;
+      speak(`${hn} 승리!`);
+    } else {
+      sparBanner.textContent = `무승부! (${chung} : ${hong})`;
+      speak("무승부입니다!");
+    }
+    sparBanner.classList.add("show");
+  }
+
+  document.querySelectorAll("[data-spsec]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-spsec]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      stopSpar();
+      sparDuration = parseInt(btn.dataset.spsec, 10);
+      sparLeft = sparDuration;
+      sparBanner.classList.remove("show");
+      renderSpar();
+    });
+  });
+  sparRoundBtn.addEventListener("click", () => {
+    sparRound = (sparRound % 3) + 1;
+    renderSpar();
+    beep(660, 0.05, 0.07);
+  });
+  sparStartBtn.addEventListener("click", () => {
+    getCtx();
+    if (sparRunning) {
+      stopSpar();
+      speak("갈려!");
+    } else {
+      if (sparLeft === 0) sparLeft = sparDuration;
+      sparBanner.classList.remove("show");
+      sparRunning = true;
+      sparStartBtn.textContent = "정지";
+      beep(880, 0.1, 0.1);
+      speak("시~작!");
+      sparTimer = setInterval(() => {
+        sparLeft = Math.max(0, sparLeft - 1);
+        renderSpar();
+        if (sparLeft === 0) {
+          stopSpar();
+          buzzEnd();
+          speak("그~만!");
+          setTimeout(showSparWinner, 900);
+        } else if (sparLeft <= 3) {
+          beep(520, 0.06, 0.08);
+          speak(String(sparLeft));
+        }
+      }, 1000);
+    }
+  });
+  document.getElementById("sparResetTimeBtn").addEventListener("click", () => {
+    stopSpar();
+    sparLeft = sparDuration;
+    sparBanner.classList.remove("show");
+    renderSpar();
+  });
+
+  document.querySelectorAll("#view-spar [data-side]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const side = btn.dataset.side;
+      if (btn.dataset.pts) {
+        const pts = parseInt(btn.dataset.pts, 10);
+        const label = btn.dataset.label || "";
+        sparHistory.push({ side, pts, pen: 0 });
+        if (side === "chung") chung += pts;
+        else hong += pts;
+        beep(pts >= 6 ? 980 : pts >= 4 ? 820 : 660, 0.07, 0.1);
+        if (pts >= 4) speak(`${label} ${pts}점!`);
+      } else {
+        sparHistory.push({ side, pts: 0, pen: 1 });
+        if (side === "chung") { chungPen++; hong++; }
+        else { hongPen++; chung++; }
+        beep(320, 0.12, 0.1, "sawtooth");
+        speak("감점!");
+      }
+      vibe(25);
+      renderSpar();
+    });
+  });
+
+  document.getElementById("sparUndoBtn").addEventListener("click", () => {
+    const last = sparHistory.pop();
+    if (!last) { toast("취소할 점수가 없어요"); return; }
+    if (last.pen) {
+      if (last.side === "chung") { chungPen = Math.max(0, chungPen - 1); hong = Math.max(0, hong - 1); }
+      else { hongPen = Math.max(0, hongPen - 1); chung = Math.max(0, chung - 1); }
+    } else {
+      if (last.side === "chung") chung = Math.max(0, chung - last.pts);
+      else hong = Math.max(0, hong - last.pts);
+    }
+    renderSpar();
+    toast("방금 점수 취소!");
+  });
+
+  document.getElementById("sparResetAllBtn").addEventListener("click", () => {
+    stopSpar();
+    chung = 0; hong = 0; chungPen = 0; hongPen = 0;
+    sparRound = 1; sparLeft = sparDuration;
+    sparHistory = [];
+    sparBanner.classList.remove("show");
+    renderSpar();
+    toast("점수를 새로 시작해요");
+  });
+
+  // ---------- 2. SPEED KICK ----------
+  let spdDur = 10, spdLeft = 10, spdCount = 0;
+  let spdRunning = false, spdCountdown = false, spdSensorOn = false;
+  let spdTimer = null, spdCdTimer = null, lastMotionTs = 0;
+
+  const spdClock = document.getElementById("spdClock");
+  const spdCountEl = document.getElementById("spdCount");
+  const spdLabel = document.getElementById("spdLabel");
+  const spdSub = document.getElementById("spdSub");
+  const spdStartBtn = document.getElementById("spdStartBtn");
+  const spdSensorBtn = document.getElementById("spdSensorBtn");
+  const spdPad = document.getElementById("spdPad");
+  const spdPlayerInput = document.getElementById("spdPlayerInput");
+  const spdRankList = document.getElementById("spdRankList");
+
+  function renderSpdRank() {
+    const items = readByPrefix("tk_spd_").sort((a, b) => (b.count || 0) - (a.count || 0)).slice(0, 10);
+    spdRankList.innerHTML = "";
+    if (items.length === 0) {
+      spdRankList.innerHTML = `<div class="empty">아직 기록이 없어요. 첫 도전을 해 보세요!</div>`;
+      return;
+    }
+    items.forEach((it, idx) => {
+      const row = document.createElement("div");
+      row.className = "rank-row";
+      row.innerHTML = `<span>${idx + 1}위 · ${it.name} (${it.sec}초)</span><span class="rank-score">${it.count}회</span>`;
+      spdRankList.appendChild(row);
+    });
+  }
+
+  function registerSpeedHit() {
+    spdCount++;
+    spdCountEl.textContent = String(spdCount);
+    spdPad.classList.add("pulse");
+    setTimeout(() => spdPad.classList.remove("pulse"), 90);
+    beep(780, 0.035, 0.08);
+    vibe(20);
+  }
+
+  function onSpeedMotion(e) {
+    if (!spdSensorOn || !spdRunning) return;
+    const acc = e.acceleration;
+    if (!acc) return;
+    const mag = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2);
+    const now = Date.now();
+    if (mag > 16 && now - lastMotionTs > 190) {
+      lastMotionTs = now;
+      registerSpeedHit();
+    }
+  }
+
+  async function requestMotionPermission() {
+    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+      const perm = await DeviceMotionEvent.requestPermission();
+      return perm === "granted";
+    }
+    return typeof DeviceMotionEvent !== "undefined";
+  }
+
+  spdSensorBtn.addEventListener("click", async () => {
+    if (!spdSensorOn) {
+      try {
+        const ok = await requestMotionPermission();
+        if (!ok) { toast("센서 허용이 안 돼서 터치 모드로 쓸게요"); return; }
+        window.addEventListener("devicemotion", onSpeedMotion);
+        spdSensorOn = true;
+        spdSensorBtn.textContent = "흔들림 감지 ON";
+        toast("센서 켜짐! 흔들거나 터치해 주세요");
+      } catch (e) { toast("이 기기는 터치 모드로 써 주세요"); }
+    } else {
+      window.removeEventListener("devicemotion", onSpeedMotion);
+      spdSensorOn = false;
+      spdSensorBtn.textContent = "터치 모드";
+    }
+  });
+
+  function stopSpd() {
+    spdRunning = false;
+    spdCountdown = false;
+    clearInterval(spdTimer);
+    clearInterval(spdCdTimer);
+    spdStartBtn.textContent = "시작";
+  }
+
+  document.querySelectorAll("[data-spdsec]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-spdsec]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      stopSpd();
+      spdDur = parseInt(btn.dataset.spdsec, 10);
+      spdLeft = spdDur;
+      spdCount = 0;
+      spdClock.textContent = String(spdLeft);
+      spdCountEl.textContent = "0";
+      spdLabel.textContent = "시작 누르고 터치!";
+    });
+  });
+
+  spdStartBtn.addEventListener("click", () => {
+    getCtx();
+    if (spdRunning || spdCountdown) {
+      stopSpd();
+      spdLabel.textContent = "멈춤!";
+      speak("그만!");
+      return;
+    }
+    spdCount = 0;
+    spdLeft = spdDur;
+    spdCountEl.textContent = "0";
+    spdClock.textContent = String(spdLeft);
+    spdCountdown = true;
+    spdStartBtn.textContent = "정지";
+    let c = 3;
+    spdLabel.textContent = `준비... ${c}`;
+    beep(520, 0.08, 0.1);
+    speak("3");
+
+    spdCdTimer = setInterval(() => {
+      c--;
+      if (c > 0) {
+        spdLabel.textContent = `준비... ${c}`;
+        beep(520, 0.08, 0.1);
+        speak(String(c));
+      } else {
+        clearInterval(spdCdTimer);
+        spdCountdown = false;
+        spdRunning = true;
+        spdLabel.textContent = "차기! 빠르게!";
+        beep(1040, 0.12, 0.12);
+        speak("시~작!");
+        spdTimer = setInterval(() => {
+          spdLeft = Math.max(0, spdLeft - 1);
+          spdClock.textContent = String(spdLeft);
+          if (spdLeft === 0) {
+            stopSpd();
+            cheer();
+            speak(`그~만! ${spdCount}회!`);
+            const rate = (spdCount / spdDur).toFixed(1);
+            spdLabel.textContent = `끝! ${spdCount}회 성공!`;
+            spdSub.textContent = `초당 ${rate}회 속도예요! 아래에서 이름을 저장해요`;
+          }
+        }, 1000);
+      }
+    }, 750);
+  });
+
+  document.getElementById("spdResetBtn").addEventListener("click", () => {
+    stopSpd();
+    spdLeft = spdDur;
+    spdCount = 0;
+    spdClock.textContent = String(spdLeft);
+    spdCountEl.textContent = "0";
+    spdLabel.textContent = "시작 누르고 터치!";
+  });
+  spdPad.addEventListener("click", () => { if (!spdCountdown) registerSpeedHit(); });
+
+  document.getElementById("spdSaveBtn").addEventListener("click", () => {
+    if (spdCount === 0) { toast("먼저 발차기 기록을 찍어 주세요"); return; }
+    const name = spdPlayerInput.value.trim() || "선수";
+    try { localStorage.setItem(`tk_spd_${Date.now()}`, JSON.stringify({ name, count: spdCount, sec: spdDur, ts: Date.now() })); } catch (e) {}
+    spdPlayerInput.value = "";
+    renderSpdRank();
+    toast(`${name} ${spdCount}회 저장 완료!`);
+  });
+  document.getElementById("spdClearRankBtn").addEventListener("click", () => {
+    clearByPrefix("tk_spd_");
+    renderSpdRank();
+    toast("스피드 랭킹을 비웠어요");
+  });
+
+  // ---------- 3A. BOARD BREAKING BATTLE ----------
+  let brkGoal = 5, brkChung = 0, brkHong = 0;
+  const brkChungStack = document.getElementById("brkChungStack");
+  const brkHongStack = document.getElementById("brkHongStack");
+  const brkChungTxt = document.getElementById("brkChungTxt");
+  const brkHongTxt = document.getElementById("brkHongTxt");
+  const brkChungName = document.getElementById("brkChungName");
+  const brkHongName = document.getElementById("brkHongName");
+  const brkBanner = document.getElementById("brkBanner");
+  const brkLogList = document.getElementById("brkLogList");
+
+  function drawStack(el, broken) {
+    el.innerHTML = "";
+    for (let i = 0; i < brkGoal; i++) {
+      const p = document.createElement("div");
+      p.className = "plank" + (i >= (brkGoal - broken) ? " broken" : "");
+      el.appendChild(p);
+    }
+  }
+  function renderBrk() {
+    drawStack(brkChungStack, brkChung);
+    drawStack(brkHongStack, brkHong);
+    brkChungTxt.textContent = `${brkChung} / ${brkGoal}장 격파`;
+    brkHongTxt.textContent = `${brkHong} / ${brkGoal}장 격파`;
+    const cn = brkChungName.value.trim() || "청팀";
+    const hn = brkHongName.value.trim() || "홍팀";
+    if (brkChung >= brkGoal) {
+      brkBanner.textContent = `${cn} 완파 승리!`;
+      brkBanner.classList.add("show");
+    } else if (brkHong >= brkGoal) {
+      brkBanner.textContent = `${hn} 완파 승리!`;
+      brkBanner.classList.add("show");
+    } else {
+      brkBanner.classList.remove("show");
+    }
+  }
+  function renderBrkLogs() {
+    const items = readByPrefix("tk_brk_").sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 10);
+    brkLogList.innerHTML = "";
+    if (items.length === 0) {
+      brkLogList.innerHTML = `<div class="empty">아직 저장된 격파 전적이 없어요.</div>`;
+      return;
+    }
+    items.forEach(it => {
+      const row = document.createElement("div");
+      row.className = "rank-row";
+      row.innerHTML = `<span>${it.chungName} vs ${it.hongName} (${it.goal}장)</span><span class="rank-score">${it.c} : ${it.h}</span>`;
+      brkLogList.appendChild(row);
+    });
+  }
+
+  document.querySelectorAll("[data-brkgoal]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-brkgoal]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      brkGoal = parseInt(btn.dataset.brkgoal, 10);
+      brkChung = 0; brkHong = 0;
+      renderBrk();
+    });
+  });
+  document.getElementById("brkChungHitBtn").addEventListener("click", () => {
+    if (brkChung < brkGoal) {
+      brkChung++;
+      beep(360, 0.08, 0.14, "square");
+      vibe(35);
+      if (brkChung === brkGoal) { cheer(); speak(`${brkChungName.value || "청팀"} 완파!`); }
+      renderBrk();
+    }
+  });
+  document.getElementById("brkHongHitBtn").addEventListener("click", () => {
+    if (brkHong < brkGoal) {
+      brkHong++;
+      beep(320, 0.08, 0.14, "square");
+      vibe(35);
+      if (brkHong === brkGoal) { cheer(); speak(`${brkHongName.value || "홍팀"} 완파!`); }
+      renderBrk();
+    }
+  });
+  document.getElementById("brkChungUndoBtn").addEventListener("click", () => { brkChung = Math.max(0, brkChung - 1); renderBrk(); });
+  document.getElementById("brkHongUndoBtn").addEventListener("click", () => { brkHong = Math.max(0, brkHong - 1); renderBrk(); });
+  document.getElementById("brkResetBtn").addEventListener("click", () => { brkChung = 0; brkHong = 0; renderBrk(); toast("새 송판을 세웠어요!"); });
+  document.getElementById("brkSaveBtn").addEventListener("click", () => {
+    try { localStorage.setItem(`tk_brk_${Date.now()}`, JSON.stringify({ chungName: brkChungName.value.trim() || "청팀", hongName: brkHongName.value.trim() || "홍팀", c: brkChung, h: brkHong, goal: brkGoal, ts: Date.now() })); } catch (e) {}
+    renderBrkLogs();
+    toast("격파 결과를 저장했어요!");
+  });
+  document.getElementById("brkClearBtn").addEventListener("click", () => { clearByPrefix("tk_brk_"); renderBrkLogs(); toast("격파 전적을 비웠어요"); });
+
+  // ---------- 3B. POWER PEAK METER ----------
+  let pwrSensorOn = false, pwrArmed = false, pwrScore = 0, pwrPeak = 0, pwrTapStreak = 0, pwrTapReset = null;
+  const pwrSensorBtn = document.getElementById("pwrSensorBtn");
+  const pwrArmBtn = document.getElementById("pwrArmBtn");
+  const pwrMaxPeak = document.getElementById("pwrMaxPeak");
+  const pwrScoreEl = document.getElementById("pwrScore");
+  const pwrLabel = document.getElementById("pwrLabel");
+  const pwrSub = document.getElementById("pwrSub");
+  const pwrFill = document.getElementById("pwrFill");
+  const pwrPad = document.getElementById("pwrPad");
+  const pwrPlayerInput = document.getElementById("pwrPlayerInput");
+  const pwrRankList = document.getElementById("pwrRankList");
+
+  function renderPwrRank() {
+    const items = readByPrefix("tk_pwr_").sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 10);
+    pwrRankList.innerHTML = "";
+    if (items.length === 0) {
+      pwrRankList.innerHTML = `<div class="empty">아직 위력 측정 기록이 없어요.</div>`;
+      return;
+    }
+    items.forEach((it, idx) => {
+      const row = document.createElement("div");
+      row.className = "rank-row";
+      row.innerHTML = `<span>${idx + 1}위 · ${it.name}</span><span class="rank-score">${it.score} 파워</span>`;
+      pwrRankList.appendChild(row);
+    });
+  }
+
+  function applyPower(score, rawPeak) {
+    const clamped = Math.min(999, Math.max(0, Math.round(score)));
+    if (clamped > pwrScore) {
+      pwrScore = clamped;
+      pwrPeak = Math.max(pwrPeak, Math.round(rawPeak));
+      pwrScoreEl.textContent = String(pwrScore);
+      pwrMaxPeak.textContent = String(pwrPeak);
+      pwrFill.style.width = `${Math.round((pwrScore / 999) * 100)}%`;
+      pwrLabel.textContent = pwrScore >= 750 ? "대박! 폭풍 위력!" : pwrScore >= 450 ? "강력한 격파!" : "좋은 파워예요!";
+      pwrPad.classList.add("pulse");
+      setTimeout(() => pwrPad.classList.remove("pulse"), 120);
+      beep(200 + pwrScore * 0.6, 0.11, 0.12, "square");
+      vibe(45);
+    }
+  }
+
+  function onPowerMotion(e) {
+    if (!pwrSensorOn || !pwrArmed) return;
+    const acc = e.acceleration;
+    if (!acc) return;
+    const mag = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2);
+    if (mag > 8) {
+      applyPower(mag * 19, mag);
+    }
+  }
+
+  pwrSensorBtn.addEventListener("click", async () => {
+    if (!pwrSensorOn) {
+      try {
+        const ok = await requestMotionPermission();
+        if (!ok) { toast("센서가 막혀 있어 터치 테스트로 써 주세요"); return; }
+        window.addEventListener("devicemotion", onPowerMotion);
+        pwrSensorOn = true;
+        pwrSensorBtn.textContent = "센서 ON";
+        toast("위력 센서 켜짐!");
+      } catch (e) { toast("이 기기는 터치 테스트로 써 주세요"); }
+    } else {
+      window.removeEventListener("devicemotion", onPowerMotion);
+      pwrSensorOn = false;
+      pwrSensorBtn.textContent = "센서 켜기";
+    }
+  });
+
+  pwrArmBtn.addEventListener("click", () => {
+    getCtx();
+    if (!pwrArmed) {
+      pwrArmed = true;
+      pwrScore = 0; pwrPeak = 0;
+      pwrScoreEl.textContent = "0";
+      pwrMaxPeak.textContent = "0";
+      pwrFill.style.width = "0%";
+      pwrLabel.textContent = "측정 중! 힘껏 격파!";
+      pwrArmBtn.textContent = "측정 끝";
+      speak("격파!");
+      beep(900, 0.1, 0.1);
+    } else {
+      pwrArmed = false;
+      pwrArmBtn.textContent = "측정 시작";
+      speak(`그만! ${pwrScore}점!`);
+      pwrLabel.textContent = `측정 완료! ${pwrScore} 파워`;
+    }
+  });
+
+  // Fallback tap simulator for testing / devices without sensor
+  pwrPad.addEventListener("click", () => {
+    getCtx();
+    if (!pwrArmed) {
+      pwrScore = 0; pwrPeak = 0;
+      pwrArmed = true;
+      pwrArmBtn.textContent = "측정 끝";
+    }
+    pwrTapStreak++;
+    clearTimeout(pwrTapReset);
+    pwrTapReset = setTimeout(() => { pwrTapStreak = 0; }, 900);
+    const simulated = Math.min(999, 260 + pwrTapStreak * 115 + Math.floor(Math.random() * 90));
+    applyPower(simulated, simulated / 19);
+    pwrSub.textContent = "터치 테스트 모드 (실제 센서는 '센서 켜기'를 눌러 주세요)";
+  });
+
+  document.getElementById("pwrSaveBtn").addEventListener("click", () => {
+    if (pwrScore === 0) { toast("먼저 파워 점수를 측정해 주세요"); return; }
+    const name = pwrPlayerInput.value.trim() || "선수";
+    try { localStorage.setItem(`tk_pwr_${Date.now()}`, JSON.stringify({ name, score: pwrScore, ts: Date.now() })); } catch (e) {}
+    pwrPlayerInput.value = "";
+    renderPwrRank();
+    toast(`${name} ${pwrScore} 파워 저장!`);
+  });
+  document.getElementById("pwrClearRankBtn").addEventListener("click", () => { clearByPrefix("tk_pwr_"); renderPwrRank(); toast("위력 랭킹을 비웠어요"); });
+
+  // ---------- 4. TIMING KICK ----------
+  let timState = "idle", timGoAt = 0, timTimeout = null, lastMs = null;
+  const timPad = document.getElementById("timPad");
+  const timResult = document.getElementById("timResult");
+  const timLabel = document.getElementById("timLabel");
+  const timSub = document.getElementById("timSub");
+  const timPlayerInput = document.getElementById("timPlayerInput");
+  const timRankList = document.getElementById("timRankList");
+
+  function renderTimRank() {
+    const items = readByPrefix("tk_tim_").sort((a, b) => (a.ms || 9999) - (b.ms || 9999)).slice(0, 10);
+    timRankList.innerHTML = "";
+    if (items.length === 0) {
+      timRankList.innerHTML = `<div class="empty">아직 반응속도 기록이 없어요.</div>`;
+      return;
+    }
+    items.forEach((it, idx) => {
+      const row = document.createElement("div");
+      row.className = "rank-row";
+      row.innerHTML = `<span>${idx + 1}위 · ${it.name}</span><span class="rank-score">${(it.ms / 1000).toFixed(3)}초</span>`;
+      timRankList.appendChild(row);
+    });
+  }
+
+  function startTim() {
+    timState = "waiting";
+    lastMs = null;
+    timPad.className = "mega-pad timing-wait";
+    timResult.textContent = "...";
+    timLabel.textContent = "준비...";
+    timSub.textContent = "초록색 '차기!'가 뜨면 바로 누르세요";
+    speak("준비!");
+    clearTimeout(timTimeout);
+    timTimeout = setTimeout(() => {
+      timState = "go";
+      timGoAt = performance.now();
+      timPad.className = "mega-pad timing-go";
+      timResult.textContent = "차기!";
+      timLabel.textContent = "지금!";
+      timSub.textContent = "최대한 빠르게 누르세요!";
+      beep(1040, 0.14, 0.14);
+      speak("차기!");
+      vibe(40);
+    }, 1400 + Math.floor(Math.random() * 2400));
+  }
+
+  timPad.addEventListener("click", () => {
+    getCtx();
+    if (timState === "idle" || timState === "done" || timState === "bad") {
+      startTim();
+    } else if (timState === "waiting") {
+      clearTimeout(timTimeout);
+      timState = "bad";
+      timPad.className = "mega-pad timing-bad";
+      timResult.textContent = "부정 출발!";
+      timLabel.textContent = "너무 빨랐어요";
+      timSub.textContent = "다시 눌러서 도전하세요";
+      beep(240, 0.18, 0.12, "sawtooth");
+      speak("부정 출발!");
+    } else if (timState === "go") {
+      lastMs = Math.round(performance.now() - timGoAt);
+      timState = "done";
+      timPad.className = "mega-pad";
+      timResult.textContent = `${(lastMs / 1000).toFixed(3)}초`;
+      timLabel.textContent = lastMs < 250 ? "번개 발차기!" : lastMs < 400 ? "아주 빨라요!" : "좋아요!";
+      timSub.textContent = "다시 하려면 누르고, 아래에서 이름을 저장해요";
+      cheer();
+    }
+  });
+
+  document.getElementById("timSaveBtn").addEventListener("click", () => {
+    if (lastMs === null) { toast("먼저 타이밍 기록을 측정해 주세요"); return; }
+    const name = timPlayerInput.value.trim() || "선수";
+    try { localStorage.setItem(`tk_tim_${Date.now()}`, JSON.stringify({ name, ms: lastMs, ts: Date.now() })); } catch (e) {}
+    timPlayerInput.value = "";
+    renderTimRank();
+    toast(`${name} ${(lastMs / 1000).toFixed(3)}초 저장!`);
+  });
+  document.getElementById("timClearRankBtn").addEventListener("click", () => { clearByPrefix("tk_tim_"); renderTimRank(); toast("반응속도 랭킹을 비웠어요"); });
+
+  // ---------- 5. TOURNAMENT BRACKET (4 / 8) ----------
+  let tSize = 4;
+  let tRounds = []; // array of rounds, each round is array of {a, b, winner}
+  const DEFAULT_NAMES = ["민준", "서연", "도윤", "하은", "지우", "시우", "예린", "준서"];
+  const tInputsEl = document.getElementById("tInputs");
+  const tBracketBoard = document.getElementById("tBracketBoard");
+  const tBracketWrap = document.getElementById("tBracketWrap");
+  const tChampBanner = document.getElementById("tChampBanner");
+
+  function renderTInputs() {
+    tInputsEl.innerHTML = "";
+    for (let i = 0; i < tSize; i++) {
+      const inp = document.createElement("input");
+      inp.value = DEFAULT_NAMES[i] || `선수${i + 1}`;
+      inp.maxLength = 8;
+      inp.placeholder = `선수 ${i + 1}`;
+      inp.dataset.idx = String(i);
+      tInputsEl.appendChild(inp);
+    }
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function roundLabel(numMatches) {
+    if (numMatches === 1) return "결승전";
+    if (numMatches === 2) return "준결승 (4강)";
+    if (numMatches === 4) return "8강전";
+    return `${numMatches * 2}강`;
+  }
+
+  function buildBracket(names) {
+    tRounds = [];
+    const first = [];
+    for (let i = 0; i < names.length; i += 2) {
+      first.push({ a: names[i], b: names[i + 1], winner: null });
+    }
+    tRounds.push(first);
+    let count = first.length;
+    while (count > 1) {
+      count = count / 2;
+      const next = [];
+      for (let i = 0; i < count; i++) next.push({ a: null, b: null, winner: null });
+      tRounds.push(next);
+    }
+    tBracketBoard.style.display = "block";
+    renderBracket();
+  }
+
+  function renderBracket() {
+    tBracketWrap.innerHTML = "";
+    tChampBanner.classList.remove("show");
+
+    tRounds.forEach((matches, rIdx) => {
+      const sec = document.createElement("div");
+      sec.className = "round-section";
+      const h = document.createElement("h3");
+      h.className = "round-heading";
+      h.textContent = roundLabel(matches.length);
+      sec.appendChild(h);
+
+      matches.forEach((m, mIdx) => {
+        const card = document.createElement("div");
+        card.className = "match-card";
+
+        const btnA = document.createElement("button");
+        btnA.type = "button";
+        btnA.className = "t-player-btn" + (m.winner && m.winner === m.a ? " win" : "");
+        btnA.textContent = m.a || "대기 중";
+        btnA.disabled = !m.a || !m.b;
+
+        const vs = document.createElement("span");
+        vs.className = "match-vs";
+        vs.textContent = "VS";
+
+        const btnB = document.createElement("button");
+        btnB.type = "button";
+        btnB.className = "t-player-btn" + (m.winner && m.winner === m.b ? " win" : "");
+        btnB.textContent = m.b || "대기 중";
+        btnB.disabled = !m.a || !m.b;
+
+        const pickWinner = (name) => {
+          m.winner = name;
+          beep(760, 0.08, 0.1);
+          if (rIdx + 1 < tRounds.length) {
+            const nextMatch = tRounds[rIdx + 1][Math.floor(mIdx / 2)];
+            if (mIdx % 2 === 0) nextMatch.a = name;
+            else nextMatch.b = name;
+            nextMatch.winner = null;
+          } else {
+            cheer();
+            speak(`${name} 우승! 축하합니다!`);
+          }
+          renderBracket();
+        };
+
+        btnA.addEventListener("click", () => pickWinner(m.a));
+        btnB.addEventListener("click", () => pickWinner(m.b));
+
+        card.appendChild(btnA);
+        card.appendChild(vs);
+        card.appendChild(btnB);
+        sec.appendChild(card);
+      });
+
+      tBracketWrap.appendChild(sec);
+    });
+
+    const finalMatch = tRounds[tRounds.length - 1]?.[0];
+    if (finalMatch && finalMatch.winner) {
+      tChampBanner.textContent = `최종 우승: ${finalMatch.winner}!`;
+      tChampBanner.classList.add("show");
+    }
+  }
+
+  document.querySelectorAll("[data-tsize]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-tsize]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      tSize = parseInt(btn.dataset.tsize, 10);
+      renderTInputs();
+      tBracketBoard.style.display = "none";
+    });
+  });
+
+  document.getElementById("tShuffleBtn").addEventListener("click", () => {
+    const names = Array.from(tInputsEl.querySelectorAll("input")).map((el, i) => el.value.trim() || `선수${i + 1}`);
+    const shuffled = shuffle(names);
+    buildBracket(shuffled);
+    speak(`${tSize}강 대진표 완성!`);
+    toast("대진표가 완성됐어요! 승자를 눌러 보세요");
+  });
+
+  document.getElementById("tResetBtn").addEventListener("click", () => {
+    tBracketBoard.style.display = "none";
+    renderTInputs();
+    toast("이름을 새로 입력해 주세요");
+  });
+
+  // ---------- 0. 4-TEAM SENSOR RELAY ARENA ----------
+  const T3_TEAMS = [
+    { num: 1, id: "blue", name: "청팀", mascot: "호랑이", img: "team-tiger.png" },
+    { num: 2, id: "white", name: "백팀", mascot: "드래곤", img: "team-dragon.png" },
+    { num: 3, id: "red", name: "홍팀", mascot: "로봇", img: "team-robot.png" },
+    { num: 4, id: "yellow", name: "황팀", mascot: "토끼", img: "team-rabbit.png" }
+  ];
+  let t3Round = 1;
+  let t3Hide = true;
+  let t3Revealed = false;
+  let t3RelayMode = false;
+  let t3RelayIdx = 0;
+  let t3ActiveId = null;
+  let t3SensorListening = false;
+  let t3PeakAcc = 0;
+  let t3MotionHandler = null;
+  let t3SpikeTimer = null;
+  let t3NextTimer = null;
+  let t3CountdownTimer = null;
+  let t3MotionPerm = null;
+  let t3EventCheckTimer = null;
+  let t3EventCount = 0;
+
+  let t3State = {
+    blue: { total: 0, round: 0, done: 0 },
+    white: { total: 0, round: 0, done: 0 },
+    red: { total: 0, round: 0, done: 0 },
+    yellow: { total: 0, round: 0, done: 0 }
+  };
+
+  const t3Grid = document.getElementById("t3Grid");
+  const t3RoundLabel = document.getElementById("t3RoundLabel");
+  const t3HideBtn = document.getElementById("t3HideBtn");
+  const t3Banner = document.getElementById("t3Banner");
+  const t3RankList = document.getElementById("t3RankList");
+  const t3StatusText = document.getElementById("t3StatusText");
+
+  const sensorModal = document.getElementById("sensorModal");
+  const sensorImg = document.getElementById("sensorImg");
+  const sensorTeamLabel = document.getElementById("sensorTeamLabel");
+  const sensorState = document.getElementById("sensorState");
+  const sensorScoreBig = document.getElementById("sensorScoreBig");
+  const sensorMeterFill = document.getElementById("sensorMeterFill");
+  const splinterLayer = document.getElementById("splinterLayer");
+
+  function smashSound() {
+    try {
+      const ctx = getCtx();
+      const now = ctx.currentTime;
+      const bufSize = ctx.sampleRate * 0.16;
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.045));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+      noise.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start(now);
+      beep(140, 0.12, 0.18, "sawtooth");
+    } catch (_) {}
+  }
+
+  function spawnSplinters() {
+    splinterLayer.innerHTML = "";
+    for (let i = 0; i < 16; i++) {
+      const el = document.createElement("span");
+      el.className = "splinter";
+      const ang = (Math.PI * 2 * i) / 16 + (Math.random() - 0.5) * 0.4;
+      const dist = 95 + Math.random() * 130;
+      el.style.setProperty("--dx", `${Math.cos(ang) * dist}px`);
+      el.style.setProperty("--dy", `${Math.sin(ang) * dist}px`);
+      el.style.setProperty("--rot", `${(Math.random() - 0.5) * 540}deg`);
+      splinterLayer.appendChild(el);
+    }
+  }
+
+  function stopT3Sensor() {
+    t3SensorListening = false;
+    if (t3MotionHandler) {
+      window.removeEventListener("devicemotion", t3MotionHandler);
+      t3MotionHandler = null;
+    }
+    if (t3SpikeTimer) { clearTimeout(t3SpikeTimer); t3SpikeTimer = null; }
+    if (t3NextTimer) { clearTimeout(t3NextTimer); t3NextTimer = null; }
+    if (t3CountdownTimer) { clearInterval(t3CountdownTimer); t3CountdownTimer = null; }
+    if (t3EventCheckTimer) { clearTimeout(t3EventCheckTimer); t3EventCheckTimer = null; }
+  }
+
+  function recordT3Impact(teamId, powerScore) {
+    stopT3Sensor();
+    const team = T3_TEAMS.find(t => t.id === teamId);
+    t3State[teamId].round += powerScore;
+    t3State[teamId].done = Math.min(3, t3State[teamId].done + 1);
+    t3Revealed = false;
+    smashSound();
+    spawnSplinters();
+    vibe([40, 30, 60]);
+    sensorScoreBig.textContent = t3Hide ? "???" : `${powerScore}`;
+    sensorMeterFill.style.width = `${Math.min(100, Math.round((powerScore / 999) * 100))}%`;
+    sensorState.textContent = t3Hide ? `${team.num}번 ${team.name} 격파 완료! (점수 숨김)` : `${team.num}번 ${team.name} · ${powerScore}점!`;
+    renderT3(teamId);
+
+    if (t3RelayMode && t3RelayIdx < T3_TEAMS.length - 1) {
+      t3NextTimer = setTimeout(() => {
+        t3RelayIdx++;
+        openT3Sensor(T3_TEAMS[t3RelayIdx].id, true);
+      }, 1500);
+    } else if (t3RelayMode && t3RelayIdx >= T3_TEAMS.length - 1) {
+      t3NextTimer = setTimeout(() => {
+        t3RelayMode = false;
+        t3ActiveId = null;
+        sensorModal.classList.remove("open");
+        speak("모두 도전 완료! 결과 공개 버튼을 눌러 주세요!");
+        toast("1~4번 측정 완료! '결과 공개!'를 눌러 보세요");
+        renderT3();
+      }, 1400);
+    } else {
+      t3NextTimer = setTimeout(() => {
+        t3ActiveId = null;
+        sensorModal.classList.remove("open");
+        renderT3();
+      }, 1100);
+    }
+  }
+
+  async function requestMotionPerm() {
+    if (t3MotionPerm === true) return true;
+    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+      try {
+        const res = await DeviceMotionEvent.requestPermission();
+        t3MotionPerm = res === "granted";
+        return t3MotionPerm;
+      } catch (_) {
+        t3MotionPerm = false;
+        return false;
+      }
+    }
+    t3MotionPerm = typeof DeviceMotionEvent !== "undefined";
+    return t3MotionPerm;
+  }
+
+  function startListeningForTeam(teamId) {
+    t3PeakAcc = 0;
+    t3EventCount = 0;
+    t3SensorListening = true;
+    sensorState.textContent = "매트 블록을 내리치세요! (또는 폰을 세게 흔들어 보세요)";
+    sensorScoreBig.textContent = "READY";
+    sensorMeterFill.style.width = "8%";
+    speak("차기!");
+
+    t3MotionHandler = (ev) => {
+      if (!t3SensorListening) return;
+      t3EventCount++;
+      let mag = 0;
+      const ax = ev.acceleration && ev.acceleration.x;
+      const ay = ev.acceleration && ev.acceleration.y;
+      const az = ev.acceleration && ev.acceleration.z;
+      if (ax !== null && ax !== undefined && (Math.abs(ax) + Math.abs(ay || 0) + Math.abs(az || 0)) > 0.05) {
+        mag = Math.sqrt(ax * ax + (ay || 0) * (ay || 0) + (az || 0) * (az || 0));
+      } else if (ev.accelerationIncludingGravity) {
+        const gx = ev.accelerationIncludingGravity.x || 0;
+        const gy = ev.accelerationIncludingGravity.y || 0;
+        const gz = ev.accelerationIncludingGravity.z || 0;
+        mag = Math.abs(Math.sqrt(gx * gx + gy * gy + gz * gz) - 9.81);
+      }
+      if (mag > 0.5) {
+        sensorMeterFill.style.width = `${Math.min(100, Math.round((mag / 26) * 100))}%`;
+      }
+      if (mag > t3PeakAcc) {
+        t3PeakAcc = mag;
+      }
+      // Sensitive threshold so foam-block strikes AND hand shake tests both trigger cleanly
+      if (mag > 5.5 && !t3SpikeTimer) {
+        sensorState.textContent = "충격 감지! 최대 힘 측정 중…";
+        t3SpikeTimer = setTimeout(() => {
+          const pts = Math.max(150, Math.min(999, Math.round(150 + t3PeakAcc * 28)));
+          recordT3Impact(teamId, pts);
+        }, 250);
+      }
+    };
+    window.addEventListener("devicemotion", t3MotionHandler);
+
+    t3EventCheckTimer = setTimeout(() => {
+      if (t3SensorListening && t3EventCount === 0) {
+        sensorState.textContent = "센서 신호가 안 들어와요 · 아래 '터치로 격파 테스트'를 눌러 주세요";
+      }
+    }, 1200);
+  }
+
+  async function openT3Sensor(teamId, isRelay = false) {
+    stopT3Sensor();
+    getCtx();
+    t3RelayMode = isRelay;
+    t3ActiveId = teamId;
+    const teamIdx = T3_TEAMS.findIndex(t => t.id === teamId);
+    t3RelayIdx = teamIdx >= 0 ? teamIdx : 0;
+    const team = T3_TEAMS[t3RelayIdx];
+
+    splinterLayer.innerHTML = "";
+    sensorImg.src = team.img;
+    sensorTeamLabel.textContent = `${team.num}번 ${team.name} · ${team.mascot}`;
+    sensorScoreBig.textContent = "3";
+    sensorMeterFill.style.width = "0%";
+    sensorState.textContent = "센서 준비 중…";
+    sensorModal.classList.add("open");
+    renderT3();
+
+    const granted = await requestMotionPerm();
+    if (!granted) {
+      sensorState.textContent = "센서 권한이 막혀 있어요 · 아래 '터치로 격파 테스트'를 눌러 주세요";
+    }
+
+    let cd = 3;
+    speak(`${team.num}번 ${team.name} 준비!`);
+    t3CountdownTimer = setInterval(() => {
+      cd--;
+      if (cd > 0) {
+        sensorScoreBig.textContent = String(cd);
+        beep(520, 0.08, 0.08);
+      } else {
+        clearInterval(t3CountdownTimer);
+        t3CountdownTimer = null;
+        startListeningForTeam(teamId);
+      }
+    }, 650);
+  }
+
+  function renderT3(smashId = null) {
+    t3RoundLabel.textContent = `${t3Round}번째 도전`;
+    t3HideBtn.textContent = t3Hide ? "점수 숨기기 ON" : "점수 숨기기 OFF";
+    t3HideBtn.classList.toggle("active", t3Hide);
+
+    t3Grid.innerHTML = "";
+    T3_TEAMS.forEach(team => {
+      const st = t3State[team.id];
+      const showVal = !t3Hide || t3Revealed;
+      const dots = [0, 1, 2].map(i => `<span class="t3-dot ${i < st.done ? "done" : ""}"></span>`).join("");
+      const card = document.createElement("div");
+      card.className = `t3-card ${team.id}` + (t3ActiveId === team.id ? " active-turn" : "") + (smashId === team.id ? " smash" : "");
+      card.innerHTML = `
+        <div class="t3-img-wrap">
+          <img class="t3-img" src="${team.img}" alt="${team.name} ${team.mascot}" />
+          <div class="t3-badge">${team.num}번 ${team.name} · ${team.mascot}</div>
+          ${st.done > 0 ? `<div class="t3-done-tag">도전 완료!</div>` : ""}
+          <div class="t3-dots">${dots}</div>
+        </div>
+        <div class="t3-body">
+          <div class="t3-score-line">
+            <span class="t3-score-label">이번 도전</span>
+            <span class="t3-score-val">${showVal ? st.round : (st.done > 0 ? "???" : "0")}</span>
+          </div>
+          <button type="button" class="t3-sensor-btn" data-t3sensor="${team.id}">센서로 치기</button>
+          <div class="t3-mini-row">
+            <button type="button" class="t3-btn" data-t3plus="${team.id}" data-amt="100">+100점</button>
+            <button type="button" class="t3-btn" data-t3rand="${team.id}">랜덤</button>
+          </div>
+        </div>
+      `;
+      t3Grid.appendChild(card);
+    });
+
+    t3Grid.querySelectorAll("[data-t3sensor]").forEach(btn => {
+      btn.addEventListener("click", () => openT3Sensor(btn.dataset.t3sensor, false));
+    });
+
+    t3Grid.querySelectorAll("[data-t3plus]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.t3plus;
+        t3State[id].round += parseInt(btn.dataset.amt, 10);
+        t3State[id].done = Math.min(3, t3State[id].done + 1);
+        t3Revealed = false;
+        smashSound();
+        vibe(20);
+        renderT3(id);
+      });
+    });
+
+    t3Grid.querySelectorAll("[data-t3rand]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.t3rand;
+        const pts = 240 + Math.floor(Math.random() * 680);
+        t3State[id].round += pts;
+        t3State[id].done = Math.min(3, t3State[id].done + 1);
+        t3Revealed = false;
+        smashSound();
+        vibe(30);
+        renderT3(id);
+      });
+    });
+
+    renderT3Rank();
+  }
+
+  function renderT3Rank() {
+    const showTotal = !t3Hide || t3Revealed;
+    t3StatusText.textContent = showTotal ? "순위 공개 완료!" : "결과 공개 중…";
+    const sorted = T3_TEAMS.map(t => ({
+      ...t,
+      total: t3State[t.id].total + t3State[t.id].round
+    })).sort((a, b) => b.total - a.total);
+
+    t3RankList.innerHTML = "";
+    sorted.forEach((it, idx) => {
+      const row = document.createElement("div");
+      row.className = "rank-row";
+      row.innerHTML = `<span>${showTotal ? (idx + 1) + "위 · " : ""}${it.num}번 ${it.name} (${it.mascot})</span><span class="rank-score">${showTotal ? it.total + "점" : "???"}</span>`;
+      t3RankList.appendChild(row);
+    });
+  }
+
+  document.getElementById("t3RelayStartBtn").addEventListener("click", () => {
+    openT3Sensor(T3_TEAMS[0].id, true);
+  });
+
+  document.getElementById("sensorTapTestBtn").addEventListener("click", () => {
+    if (!t3ActiveId) return;
+    const pts = 280 + Math.floor(Math.random() * 680);
+    recordT3Impact(t3ActiveId, pts);
+  });
+
+  document.getElementById("sensorCloseBtn").addEventListener("click", () => {
+    stopT3Sensor();
+    t3RelayMode = false;
+    t3ActiveId = null;
+    sensorModal.classList.remove("open");
+    renderT3();
+  });
+
+  t3HideBtn.addEventListener("click", () => {
+    t3Hide = !t3Hide;
+    renderT3();
+  });
+
+  document.getElementById("t3RevealBtn").addEventListener("click", () => {
+    getCtx();
+    t3Revealed = true;
+    t3StatusText.textContent = "두근두근 공개!";
+    speak("결과 공개!");
+    cheer();
+    const sorted = T3_TEAMS.map(t => ({
+      ...t,
+      score: t3State[t.id].round
+    })).sort((a, b) => b.score - a.score);
+    t3Banner.textContent = `이번 라운드 1등: ${sorted[0].num}번 ${sorted[0].name} (${sorted[0].mascot}) · ${sorted[0].score}점!`;
+    t3Banner.classList.add("show");
+    renderT3();
+  });
+
+  document.getElementById("t3NextRoundBtn").addEventListener("click", () => {
+    stopT3Sensor();
+    T3_TEAMS.forEach(t => {
+      t3State[t.id].total += t3State[t.id].round;
+      t3State[t.id].round = 0;
+      t3State[t.id].done = 0;
+    });
+    t3Round++;
+    t3Revealed = false;
+    t3ActiveId = null;
+    t3Banner.classList.remove("show");
+    speak(`${t3Round}번째 도전 준비!`);
+    toast(`${t3Round}번째 도전을 시작해요!`);
+    renderT3();
+  });
+
+  document.getElementById("t3ResetAllBtn").addEventListener("click", () => {
+    stopT3Sensor();
+    t3Round = 1;
+    t3Revealed = false;
+    t3ActiveId = null;
+    T3_TEAMS.forEach(t => {
+      t3State[t.id] = { total: 0, round: 0, done: 0 };
+    });
+    t3Banner.classList.remove("show");
+    renderT3();
+    toast("팀 격파를 처음부터 시작해요!");
+  });
+
+  // Initial render (zero localStorage writes on load)
+  renderT3();
+  renderSpar();
+  renderSpdRank();
+  renderBrk();
+  renderBrkLogs();
+  renderPwrRank();
+  renderTimRank();
+  renderTInputs();
+})();
+</script>
+</body>
+</html>

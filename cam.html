@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>태권 4팀 카메라 격파 대결</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #131d33;
+    --ink: #f8fafc;
+    --muted: #94a3b8;
+    --gold: #facc15;
+    --blue: #2563eb;
+    --white: #14b8a6;
+    --red: #e11d48;
+    --yellow: #eab308;
+    --border: rgba(255,255,255,0.14);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+  }
+  .wrap {
+    max-width: 980px; margin: 0 auto;
+    padding: 14px 14px calc(24px + env(safe-area-inset-bottom));
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+  }
+  h1 { margin: 0; font-size: clamp(20px, 5vw, 28px); letter-spacing: -0.02em; }
+  h1 span { color: var(--gold); }
+  .pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    min-height: 40px; padding: 0 12px; border-radius: 999px;
+    border: 1.5px solid var(--border); background: var(--panel);
+    color: var(--ink); font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+  .pill.on { background: var(--gold); color: #111827; border-color: #fef08a; }
+
+  .stage {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    background: #050811; border-radius: 18px; overflow: hidden;
+    border: 2px solid var(--border); margin-bottom: 12px;
+  }
+  @media (max-width: 600px) { .stage { aspect-ratio: 4 / 3; } }
+  video {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .mirror { transform: scaleX(-1); }
+  .overlay-grid {
+    position: absolute; inset: 0;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    pointer-events: none;
+  }
+  .zone {
+    border-right: 2px dashed rgba(255,255,255,0.45);
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 8px 6px; position: relative;
+  }
+  .zone:last-child { border-right: none; }
+  .zone-top {
+    display: inline-block; align-self: center;
+    padding: 3px 8px; border-radius: 999px;
+    font-size: 12px; font-weight: 800; color: #fff;
+  }
+  .z0 .zone-top { background: rgba(37,99,235,0.9); }
+  .z1 .zone-top { background: rgba(13,148,136,0.9); }
+  .z2 .zone-top { background: rgba(225,29,72,0.9); }
+  .z3 .zone-top { background: rgba(202,138,4,0.92); }
+  .zone-bar {
+    height: 10px; background: rgba(0,0,0,0.45);
+    border-radius: 999px; overflow: hidden; border: 1px solid rgba(255,255,255,0.25);
+  }
+  .zone-fill {
+    height: 100%; width: 0%;
+    transition: width 0.08s linear;
+  }
+  .z0 .zone-fill { background: #60a5fa; }
+  .z1 .zone-fill { background: #5eead4; }
+  .z2 .zone-fill { background: #fb7185; }
+  .z3 .zone-fill { background: #fde047; }
+  .center-msg {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    pointer-events: none; font-size: clamp(28px, 7vw, 56px); font-weight: 900;
+    color: var(--gold); text-shadow: 0 4px 18px rgba(0,0,0,0.85);
+    text-align: center; padding: 12px;
+  }
+
+  .controls {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  @media (max-width: 640px) { .controls { grid-template-columns: repeat(2, 1fr); } }
+  .btn {
+    min-height: 50px; border-radius: 14px; border: 1.5px solid var(--border);
+    background: var(--panel); color: var(--ink); font-size: 16px; font-weight: 800; cursor: pointer;
+  }
+  .btn.primary { background: linear-gradient(135deg,#eab308,#f97316); color: #111827; border-color: #fef08a; }
+  .btn.reveal { background: #22c55e; color: #052e16; border-color: #86efac; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .cards {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  @media (max-width: 640px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+  .card {
+    background: var(--panel); border-radius: 16px; padding: 12px;
+    border: 2.5px solid var(--border); text-align: center;
+  }
+  .card.c0 { border-color: var(--blue); }
+  .card.c1 { border-color: var(--white); }
+  .card.c2 { border-color: var(--red); }
+  .card.c3 { border-color: var(--yellow); }
+  .card-name { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+  .card-score { font-size: 36px; font-weight: 900; color: var(--gold); line-height: 1.1; }
+  .card-total { font-size: 12px; color: var(--muted); margin-top: 4px; font-weight: 700; }
+  .card.winner { box-shadow: 0 0 0 3px var(--gold), 0 0 24px rgba(250,204,21,0.45); }
+
+  .note {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 14px; font-size: 13px; color: var(--muted); line-height: 1.55;
+  }
+  .note b { color: var(--ink); }
+  .err { color: #fda4af; font-weight: 700; margin: 6px 0 0; }
+  canvas { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>태권 4팀 <span>카메라 격파 대결</span></h1>
+    <div class="pill-row">
+      <button class="pill on" id="hideBtn">점수 숨기기 ON</button>
+      <button class="pill on" id="voiceBtn">음성 호령 ON</button>
+      <button class="pill" id="camFlipBtn">전면/후면 전환</button>
+    </div>
+  </header>
+
+  <div class="stage">
+    <video id="video" autoplay playsinline muted></video>
+    <div class="overlay-grid">
+      <div class="zone z0"><span class="zone-top">1 청팀</span><div class="zone-bar"><div class="zone-fill" id="bar0"></div></div></div>
+      <div class="zone z1"><span class="zone-top">2 백팀</span><div class="zone-bar"><div class="zone-fill" id="bar1"></div></div></div>
+      <div class="zone z2"><span class="zone-top">3 홍팀</span><div class="zone-bar"><div class="zone-fill" id="bar2"></div></div></div>
+      <div class="zone z3"><span class="zone-top">4 황팀</span><div class="zone-bar"><div class="zone-fill" id="bar3"></div></div></div>
+    </div>
+    <div class="center-msg" id="centerMsg">카메라를 켜 주세요</div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="startCamBtn">1) 카메라 켜기</button>
+    <button class="btn primary" id="startRoundBtn" disabled>2) 동시 측정 시작</button>
+    <button class="btn reveal" id="revealBtn">3) 결과 공개!</button>
+    <button class="btn" id="nextRoundBtn">다음 라운드</button>
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="note">
+    <b>사용 팁</b> · 폰을 앞쪽 가운데 세워두고 4명이 화면의 <b>1·2·3·4번 칸</b> 안에 각각 서게 맞춰 주세요.
+    <b>동시 측정 시작</b>을 누르면 <b>3 · 2 · 1 · 차기!</b> 호령 뒤 2.5초 동안 각 칸의 <b>움직임 크기·속도(최대치)</b>를 재서 점수로 바꿉니다.
+    <br/>※ 카메라 움직임 기반 점수라 실제 타격 힘(N)과 완전히 같진 않으며, <b>빠르고 크게 내리치는 동작</b>일수록 높게 나옵니다.
+    <br/>※ 아이폰 사파리는 <b>HTTPS 주소</b>에서만 카메라가 열립니다 (같이 드린 안내서 참고!).
+    <div class="err" id="errMsg"></div>
+  </div>
+  <canvas id="canvas" width="160" height="90"></canvas>
+</div>
+
+<script>
+const TEAMS = [
+  { name: "1번 청팀 (호랑이)", cls: "c0" },
+  { name: "2번 백팀 (드래곤)", cls: "c1" },
+  { name: "3번 홍팀 (로봇)", cls: "c2" },
+  { name: "4번 황팀 (토끼)", cls: "c3" }
+];
+
+let stream = null;
+let facingMode = "environment";
+let hideScores = true;
+let voiceOn = true;
+let revealed = false;
+let round = 1;
+let measuring = false;
+let rafId = null;
+let prevFrame = null;
+
+const roundScores = [0, 0, 0, 0];
+const totalScores = [0, 0, 0, 0];
+const peakMotion = [0, 0, 0, 0];
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d", { willReadFrequently: true });
+const centerMsg = document.getElementById("centerMsg");
+const errMsg = document.getElementById("errMsg");
+const cardsEl = document.getElementById("cards");
+const startRoundBtn = document.getElementById("startRoundBtn");
+
+function speak(text) {
+  if (!voiceOn || !("speechSynthesis" in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ko-KR"; u.rate = 1.08;
+    speechSynthesis.speak(u);
+  } catch (_) {}
+}
+
+function smashSound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ac = new AudioCtx();
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(180, ac.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(55, ac.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.3, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ac.currentTime + 0.16);
+    osc.connect(gain); gain.connect(ac.destination);
+    osc.start(); osc.stop(ac.currentTime + 0.16);
+  } catch (_) {}
+}
+
+function renderCards(winnerIdx = -1) {
+  cardsEl.innerHTML = "";
+  const show = !hideScores || revealed;
+  TEAMS.forEach((t, i) => {
+    const div = document.createElement("div");
+    div.className = `card ${t.cls}` + (winnerIdx === i && show ? " winner" : "");
+    const scoreTxt = show ? `${roundScores[i]}` : (roundScores[i] > 0 ? "???" : "0");
+    div.innerHTML = `
+      <div class="card-name">${t.name}</div>
+      <div class="card-score">${scoreTxt}</div>
+      <div class="card-total">누적 ${show ? (totalScores[i] + roundScores[i]) : "???"}점</div>
+    `;
+    cardsEl.appendChild(div);
+  });
+}
+
+async function startCamera() {
+  errMsg.textContent = "";
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+    video.srcObject = stream;
+    video.classList.toggle("mirror", facingMode === "user");
+    await video.play();
+    startRoundBtn.disabled = false;
+    centerMsg.textContent = `${round}라운드 준비 완료!`;
+  } catch (e) {
+    errMsg.textContent = "카메라를 열지 못했어요. HTTPS 주소인지, 브라우저 카메라 권한이 허용됐는지 확인해 주세요.";
+    centerMsg.textContent = "카메라 권한 필요";
+  }
+}
+
+function measureLoop() {
+  if (!measuring) return;
+  const w = canvas.width, h = canvas.height;
+  ctx.save();
+  if (facingMode === "user") {
+    ctx.translate(w, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.drawImage(video, 0, 0, w, h);
+  ctx.restore();
+
+  const img = ctx.getImageData(0, 0, w, h).data;
+  if (prevFrame) {
+    const zoneSum = [0, 0, 0, 0];
+    const zoneW = w / 4;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const idx = (y * w + x) * 4;
+        const diff =
+          Math.abs(img[idx] - prevFrame[idx]) +
+          Math.abs(img[idx + 1] - prevFrame[idx + 1]) +
+          Math.abs(img[idx + 2] - prevFrame[idx + 2]);
+        if (diff > 45) {
+          const z = Math.min(3, Math.floor(x / zoneW));
+          zoneSum[z] += diff;
+        }
+      }
+    }
+    const maxRef = zoneW * h * 85;
+    for (let z = 0; z < 4; z++) {
+      const norm = Math.min(1, zoneSum[z] / maxRef);
+      if (norm > peakMotion[z]) peakMotion[z] = norm;
+      document.getElementById(`bar${z}`).style.width = `${Math.round(norm * 100)}%`;
+    }
+  }
+  prevFrame = new Uint8ClampedArray(img);
+  rafId = requestAnimationFrame(measureLoop);
+}
+
+function startRound() {
+  if (!stream || measuring) return;
+  revealed = false;
+  prevFrame = null;
+  for (let i = 0; i < 4; i++) {
+    peakMotion[i] = 0;
+    document.getElementById(`bar${i}`).style.width = "0%";
+  }
+  startRoundBtn.disabled = true;
+  let cd = 3;
+  centerMsg.textContent = String(cd);
+  speak("준비!");
+  const timer = setInterval(() => {
+    cd--;
+    if (cd > 0) {
+      centerMsg.textContent = String(cd);
+    } else {
+      clearInterval(timer);
+      centerMsg.textContent = "차기!!";
+      speak("차기!");
+      measuring = true;
+      rafId = requestAnimationFrame(measureLoop);
+      setTimeout(() => {
+        measuring = false;
+        if (rafId) cancelAnimationFrame(rafId);
+        smashSound();
+        for (let i = 0; i < 4; i++) {
+          roundScores[i] = Math.max(100, Math.min(999, Math.round(120 + peakMotion[i] * 880)));
+          document.getElementById(`bar${i}`).style.width = `${Math.round(peakMotion[i] * 100)}%`;
+        }
+        centerMsg.textContent = hideScores ? "측정 완료! 결과 공개!" : "측정 완료!";
+        speak("그만! 결과 공개 버튼을 눌러 주세요!");
+        startRoundBtn.disabled = false;
+        renderCards();
+      }, 2500);
+    }
+  }, 750);
+}
+
+document.getElementById("startCamBtn").addEventListener("click", startCamera);
+document.getElementById("startRoundBtn").addEventListener("click", startRound);
+document.getElementById("camFlipBtn").addEventListener("click", () => {
+  facingMode = facingMode === "environment" ? "user" : "environment";
+  if (stream) startCamera();
+});
+document.getElementById("hideBtn").addEventListener("click", (e) => {
+  hideScores = !hideScores;
+  e.target.textContent = hideScores ? "점수 숨기기 ON" : "점수 숨기기 OFF";
+  e.target.classList.toggle("on", hideScores);
+  renderCards();
+});
+document.getElementById("voiceBtn").addEventListener("click", (e) => {
+  voiceOn = !voiceOn;
+  e.target.textContent = voiceOn ? "음성 호령 ON" : "음성 호령 OFF";
+  e.target.classList.toggle("on", voiceOn);
+});
+document.getElementById("revealBtn").addEventListener("click", () => {
+  revealed = true;
+  let best = 0;
+  for (let i = 1; i < 4; i++) {
+    if (roundScores[i] > roundScores[best]) best = i;
+  }
+  centerMsg.textContent = `1등: ${TEAMS[best].name}! (${roundScores[best]}점)`;
+  speak(`결과 공개! 이번 라운드 1등은 ${TEAMS[best].name}!`);
+  renderCards(best);
+});
+document.getElementById("nextRoundBtn").addEventListener("click", () => {
+  for (let i = 0; i < 4; i++) {
+    totalScores[i] += roundScores[i];
+    roundScores[i] = 0;
+    peakMotion[i] = 0;
+    document.getElementById(`bar${i}`).style.width = "0%";
+  }
+  round++;
+  revealed = false;
+  centerMsg.textContent = `${round}라운드 준비 완료!`;
+  renderCards();
+});
+
+renderCards();
+</script>
+</body>
+</html>
