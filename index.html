@@ -1161,7 +1161,7 @@
       <div class="mega-pad timing-wait" id="timPad" role="button" tabindex="0">
         <div class="mega-num" id="timResult">준비</div>
         <div class="mega-label" id="timLabel">여기를 눌러 시작!</div>
-        <div class="mega-sub" id="timSub">"차기!" 신호가 뜨자마자 번개처럼 눌러 보세요</div>
+        <div class="mega-sub" id="timSub">"차기!" 신호가 뜨자마자 매트 블록을 차면 센서가 자동 정지해요 (화면 터치도 가능)</div>
       </div>
 
       <div class="name-save-row">
@@ -1856,13 +1856,34 @@
   document.getElementById("pwrClearRankBtn").addEventListener("click", () => { clearByPrefix("tk_pwr_"); renderPwrRank(); toast("위력 랭킹을 비웠어요"); });
 
   // ---------- 4. TIMING KICK ----------
-  let timState = "idle", timGoAt = 0, timTimeout = null, lastMs = null;
+  let timState = "idle", timGoAt = 0, timTimeout = null, lastMs = null, timMotionHandler = null;
   const timPad = document.getElementById("timPad");
   const timResult = document.getElementById("timResult");
   const timLabel = document.getElementById("timLabel");
   const timSub = document.getElementById("timSub");
   const timPlayerInput = document.getElementById("timPlayerInput");
   const timRankList = document.getElementById("timRankList");
+
+  function stopTimSensor() {
+    if (timMotionHandler) {
+      window.removeEventListener("devicemotion", timMotionHandler);
+      timMotionHandler = null;
+    }
+  }
+
+  function finishTim(fromSensor = false) {
+    if (timState !== "go") return;
+    stopTimSensor();
+    lastMs = Math.round(performance.now() - timGoAt);
+    timState = "done";
+    timPad.className = "mega-pad";
+    timResult.textContent = `${(lastMs / 1000).toFixed(3)}초`;
+    timLabel.textContent = lastMs < 250 ? "번개 발차기!" : lastMs < 400 ? "아주 빨라요!" : "좋아요!";
+    timSub.textContent = (fromSensor ? "센서 자동 측정! " : "") + "다시 하려면 누르고, 아래에서 이름을 저장해요";
+    if (fromSensor) smashSound();
+    vibe([30, 20, 40]);
+    cheer();
+  }
 
   function renderTimRank() {
     const items = readByPrefix("tk_tim_").sort((a, b) => (a.ms || 9999) - (b.ms || 9999)).slice(0, 10);
@@ -1879,13 +1900,18 @@
     });
   }
 
-  function startTim() {
+  async function startTim() {
+    stopTimSensor();
     timState = "waiting";
     lastMs = null;
     timPad.className = "mega-pad timing-wait";
     timResult.textContent = "...";
     timLabel.textContent = "준비...";
-    timSub.textContent = "초록색 '차기!'가 뜨면 바로 누르세요";
+    timSub.textContent = "초록색 '차기!'가 뜨면 바로 매트 블록을 차세요!";
+    const granted = await requestMotionPerm();
+    if (!granted) {
+      timSub.textContent = "센서 권한이 없어 화면 터치로 멈출 수 있어요";
+    }
     speak("준비!");
     clearTimeout(timTimeout);
     timTimeout = setTimeout(() => {
@@ -1894,10 +1920,31 @@
       timPad.className = "mega-pad timing-go";
       timResult.textContent = "차기!";
       timLabel.textContent = "지금!";
-      timSub.textContent = "최대한 빠르게 누르세요!";
+      timSub.textContent = granted ? "지금 차세요! 충격 감지 시 자동 정지" : "최대한 빠르게 누르세요!";
       beep(1040, 0.14, 0.14);
       speak("차기!");
       vibe(40);
+      if (granted) {
+        timMotionHandler = (ev) => {
+          if (timState !== "go") return;
+          let mag = 0;
+          const ax = ev.acceleration && ev.acceleration.x;
+          const ay = ev.acceleration && ev.acceleration.y;
+          const az = ev.acceleration && ev.acceleration.z;
+          if (ax !== null && ax !== undefined && (Math.abs(ax) + Math.abs(ay || 0) + Math.abs(az || 0)) > 0.05) {
+            mag = Math.sqrt(ax * ax + (ay || 0) * (ay || 0) + (az || 0) * (az || 0));
+          } else if (ev.accelerationIncludingGravity) {
+            const gx = ev.accelerationIncludingGravity.x || 0;
+            const gy = ev.accelerationIncludingGravity.y || 0;
+            const gz = ev.accelerationIncludingGravity.z || 0;
+            mag = Math.abs(Math.sqrt(gx * gx + gy * gy + gz * gz) - 9.81);
+          }
+          if (mag > 5.0) {
+            finishTim(true);
+          }
+        };
+        window.addEventListener("devicemotion", timMotionHandler);
+      }
     }, 1400 + Math.floor(Math.random() * 2400));
   }
 
@@ -1906,6 +1953,7 @@
     if (timState === "idle" || timState === "done" || timState === "bad") {
       startTim();
     } else if (timState === "waiting") {
+      stopTimSensor();
       clearTimeout(timTimeout);
       timState = "bad";
       timPad.className = "mega-pad timing-bad";
@@ -1915,13 +1963,7 @@
       beep(240, 0.18, 0.12, "sawtooth");
       speak("부정 출발!");
     } else if (timState === "go") {
-      lastMs = Math.round(performance.now() - timGoAt);
-      timState = "done";
-      timPad.className = "mega-pad";
-      timResult.textContent = `${(lastMs / 1000).toFixed(3)}초`;
-      timLabel.textContent = lastMs < 250 ? "번개 발차기!" : lastMs < 400 ? "아주 빨라요!" : "좋아요!";
-      timSub.textContent = "다시 하려면 누르고, 아래에서 이름을 저장해요";
-      cheer();
+      finishTim(false);
     }
   });
 
