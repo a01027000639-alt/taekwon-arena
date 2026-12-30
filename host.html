@@ -224,9 +224,12 @@
     </div>
   </div>
 
-  <!-- 1. 4-TEAM POWER BREAKING -->
+  <!-- 1. DYNAMIC N-TEAM POWER BREAKING -->
   <section class="view active" id="view-power">
-    <div class="banner" id="powerBanner">1라운드 진행 중 · 매트 블록을 치면 점수가 자동 표출됩니다!</div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
+      <div class="banner" id="powerBanner" style="flex:1; margin:0;">1라운드 진행 중 · 매트 블록을 치면 점수가 자동 표출됩니다!</div>
+      <button class="btn-green" id="addTeamBtn">+ 팀/선수 추가</button>
+    </div>
     <div class="grid-4" id="teamGrid"></div>
     <div class="panel">
       <h2>🏆 팀 누적 순위</h2>
@@ -321,13 +324,17 @@
           <button class="btn-danger" id="brkResetBtn">다시 하기</button>
         </div>
         <div class="grid-2">
-          <div class="fighter-card blue">
-            <div class="team-badge">1번 청팀 (무선 1·2번 연동)</div>
+          <div class="fighter-card blue" id="brkBlueCard" style="position:relative; overflow:hidden;">
+            <div class="splinter-layer"></div>
+            <div class="team-badge">청팀 · 무선 1·2번 진동 시 자동 격파!</div>
+            <div id="brkBlueBoards" style="font-size:28px; letter-spacing:4px; min-height:38px; margin:6px 0;"></div>
             <div class="big-score" id="brkBlue">0 / 5</div>
             <button class="btn-primary" id="brkBlueHit">격파 성공 (+1)</button>
           </div>
-          <div class="fighter-card red">
-            <div class="team-badge">3번 홍팀 (무선 3·4번 연동)</div>
+          <div class="fighter-card red" id="brkRedCard" style="position:relative; overflow:hidden;">
+            <div class="splinter-layer"></div>
+            <div class="team-badge">홍팀 · 무선 3·4번 진동 시 자동 격파!</div>
+            <div id="brkRedBoards" style="font-size:28px; letter-spacing:4px; min-height:38px; margin:6px 0;"></div>
             <div class="big-score" id="brkRed">0 / 5</div>
             <button class="btn-primary" id="brkRedHit">격파 성공 (+1)</button>
           </div>
@@ -391,12 +398,14 @@
 
 <script>
 (() => {
-  const TEAMS = [
-    { id: 1, key: 'blue', name: '청팀', mascot: '호랑이', img: 'team-tiger.png' },
-    { id: 2, key: 'white', name: '백팀', mascot: '드래곤', img: 'team-dragon.png' },
-    { id: 3, key: 'red', name: '홍팀', mascot: '로봇', img: 'team-robot.png' },
-    { id: 4, key: 'yellow', name: '황팀', mascot: '토끼', img: 'team-rabbit.png' },
+  const TEAM_PRESETS = [
+    { key: 'blue', name: '청팀', mascot: '호랑이', img: 'team-tiger.png' },
+    { key: 'white', name: '백팀', mascot: '드래곤', img: 'team-dragon.png' },
+    { key: 'red', name: '홍팀', mascot: '로봇', img: 'team-robot.png' },
+    { key: 'yellow', name: '황팀', mascot: '토끼', img: 'team-rabbit.png' },
   ];
+  let nextTeamId = 5;
+  let TEAMS = TEAM_PRESETS.map((p, i) => ({ id: i + 1, ...p }));
 
   const params = new URLSearchParams(location.search);
   let room = (params.get('room') || String(Math.floor(100000 + Math.random() * 900000))).replace(/[^0-9A-Za-z]/g, '').slice(0, 8);
@@ -484,16 +493,23 @@
   connectMqtt();
 
   // Incoming wireless events routed by activeTab!
+  function ensureScore(teamId) {
+    if (!state.scores[teamId]) state.scores[teamId] = { round: 0, total: 0, tries: 0, lastSeen: 0 };
+    return state.scores[teamId];
+  }
+  function broadcastTeams() {
+    broadcastToPads({ type: 'teams', teams: TEAMS.map(t => ({ id: t.id, name: t.name, key: t.key })) });
+  }
   function handleIncoming(msg) {
     const teamId = Number(msg.team);
-    if (teamId >= 1 && teamId <= 4) state.scores[teamId].lastSeen = Date.now();
-    if (msg.type === 'ping') { renderTeams(); return; }
+    if (teamId >= 1) ensureScore(teamId).lastSeen = Date.now();
+    if (msg.type === 'ping') { renderTeams(); broadcastTeams(); return; }
     if (msg.type === 'hit' || msg.type === 'kick') {
       const score = Number(msg.score) || Math.floor(420 + Math.random() * 520);
       if (activeTab === 'timing' && timState === 'go') { finishTiming(teamId); return; }
       if (activeTab === 'speed' && spdRunning) { addSpeedHit(); return; }
       if (activeTab === 'break') {
-        if (brkSub === 'board') addBoardHit(teamId <= 2 ? 'b' : 'r');
+        if (brkSub === 'board') addBoardHit(teamId % 2 === 1 ? 'b' : 'r');
         else setSoloScore(score, teamId);
         return;
       }
@@ -501,21 +517,38 @@
     }
   }
 
-  // 1. 4-TEAM POWER BREAKING
+  // 1. DYNAMIC N-TEAM POWER BREAKING
   function handlePowerHit(teamId, score) {
-    const sc = state.scores[teamId]; if (!sc) return;
+    if (!TEAMS.find(x => x.id === teamId)) return;
+    const sc = ensureScore(teamId);
     sc.round = score; sc.tries = Math.min(3, sc.tries + 1); state.revealed = false;
     smashSound(); renderTeams(teamId);
     const t = TEAMS.find(x => x.id === teamId);
     document.getElementById('powerBanner').textContent = state.hide
       ? `${t.id}번 ${t.name} 격파 완료! (결과 공개 전까지 숨김)` : `${t.id}번 ${t.name} · ${score}점!`;
   }
+  document.getElementById('addTeamBtn').addEventListener('click', () => {
+    if (TEAMS.length >= 16) { alert('최대 16팀까지 추가할 수 있어요.'); return; }
+    const idx = TEAMS.length;
+    const preset = TEAM_PRESETS[idx % TEAM_PRESETS.length];
+    const id = nextTeamId++;
+    const name = prompt('추가할 팀/선수 이름을 입력하세요:', `${id}번 팀`);
+    if (name === null) return;
+    TEAMS.push({ id, key: preset.key, name: name.trim() || `${id}번 팀`, mascot: preset.mascot, img: preset.img });
+    ensureScore(id);
+    renderTeams(); broadcastTeams();
+  });
+  function removeTeam(teamId) {
+    if (TEAMS.length <= 2) { alert('최소 2팀은 있어야 대결할 수 있어요!'); return; }
+    TEAMS = TEAMS.filter(t => t.id !== teamId);
+    renderTeams(); broadcastTeams();
+  }
   function renderTeams(flashTeamId = null) {
     const grid = document.getElementById('teamGrid');
-    const maxRound = Math.max(...TEAMS.map(t => state.scores[t.id].round));
+    const maxRound = Math.max(0, ...TEAMS.map(t => ensureScore(t.id).round));
     const now = Date.now(); grid.innerHTML = '';
     TEAMS.forEach(t => {
-      const sc = state.scores[t.id];
+      const sc = ensureScore(t.id);
       const online = now - sc.lastSeen < 12000;
       const show = !state.hide || state.revealed || sc.round === 0;
       const win = state.revealed && maxRound > 0 && sc.round === maxRound;
@@ -524,8 +557,11 @@
       card.innerHTML = `
         <div class="splinter-layer"></div>
         <div class="card-top">
-          <span class="team-badge">${t.id}번 ${t.name} · ${t.mascot}</span>
-          <span class="phone-status ${online ? 'live' : ''}">● ${online ? '폰 연결됨' : '대기 중'}</span>
+          <span class="team-badge" style="cursor:pointer;" data-rename="${t.id}" title="이름 바꾸기">${t.id}번 ${t.name} · ${t.mascot}</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span class="phone-status ${online ? 'live' : ''}">● ${online ? '연결' : '대기'}</span>
+            <button class="mini-btn" style="padding:2px 7px; font-size:11px;" data-del="${t.id}" title="팀 삭제">×</button>
+          </div>
         </div>
         <div class="card-body">
           <img class="mascot" src="${t.img}" alt="${t.name}" />
@@ -539,11 +575,16 @@
           <button class="mini-btn" data-test="${t.id}">테스트 격파</button>
         </div>`;
       card.querySelector('[data-test]').addEventListener('click', () => { getCtx(); handlePowerHit(t.id, Math.floor(420 + Math.random() * 520)); });
+      card.querySelector('[data-del]').addEventListener('click', () => removeTeam(t.id));
+      card.querySelector('[data-rename]').addEventListener('click', () => {
+        const nm = prompt('팀/선수 이름 수정:', t.name);
+        if (nm && nm.trim()) { t.name = nm.trim(); renderTeams(); broadcastTeams(); }
+      });
       grid.appendChild(card); if (flashTeamId === t.id) spawnSplinters(card);
     });
-    const sorted = [...TEAMS].sort((a, b) => state.scores[b.id].total - state.scores[a.id].total);
+    const sorted = [...TEAMS].sort((a, b) => ensureScore(b.id).total - ensureScore(a.id).total);
     document.getElementById('rankList').innerHTML = sorted.map((t, i) =>
-      `<div class="rank-chip"><span>${i + 1}위</span><span>${t.id}번 ${t.name}</span><strong style="color:var(--gold);">${state.scores[t.id].total}점</strong></div>`
+      `<div class="rank-chip"><span>${i + 1}위</span><span>${t.id}번 ${t.name}</span><strong style="color:var(--gold);">${ensureScore(t.id).total}점</strong></div>`
     ).join('');
   }
   renderTeams(); setInterval(() => renderTeams(), 5000);
@@ -636,11 +677,16 @@
   function renderBrk() {
     document.getElementById('brkBlue').textContent = `${brkB} / ${brkGoal}`;
     document.getElementById('brkRed').textContent = `${brkR} / ${brkGoal}`;
+    document.getElementById('brkBlueBoards').textContent = '🪵'.repeat(Math.max(0, brkGoal - brkB)) + '💥'.repeat(Math.min(brkGoal, brkB));
+    document.getElementById('brkRedBoards').textContent = '🪵'.repeat(Math.max(0, brkGoal - brkR)) + '💥'.repeat(Math.min(brkGoal, brkR));
   }
+  renderBrk();
   function addBoardHit(side) {
     if (brkB >= brkGoal || brkR >= brkGoal) return;
     if (side === 'b') brkB++; else brkR++;
     smashSound(); renderBrk();
+    const card = document.getElementById(side === 'b' ? 'brkBlueCard' : 'brkRedCard');
+    if (card) spawnSplinters(card);
     if (brkB >= brkGoal) speak('청팀 승리!');
     else if (brkR >= brkGoal) speak('홍팀 승리!');
   }
@@ -794,9 +840,9 @@
   document.getElementById('hideBtn').addEventListener('click', e => { state.hide = !state.hide; e.target.classList.toggle('active', state.hide); e.target.textContent = state.hide ? '점수 숨기기 ON' : '점수 숨기기 OFF'; renderTeams(); });
   document.getElementById('revealBtn').addEventListener('click', () => {
     getCtx(); state.revealed = true;
-    const best = Math.max(...TEAMS.map(t => state.scores[t.id].round));
-    TEAMS.forEach(t => { state.scores[t.id].total += state.scores[t.id].round; });
-    const winners = TEAMS.filter(t => best > 0 && state.scores[t.id].round === best);
+    const best = Math.max(0, ...TEAMS.map(t => ensureScore(t.id).round));
+    TEAMS.forEach(t => { const sc = ensureScore(t.id); sc.total += sc.round; });
+    const winners = TEAMS.filter(t => best > 0 && ensureScore(t.id).round === best);
     if (winners.length) {
       const names = winners.map(w => w.name).join(', ');
       document.getElementById('powerBanner').textContent = `🏆 ${state.round}라운드 1등: ${names} (${best}점)!`;
