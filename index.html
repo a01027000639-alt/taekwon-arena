@@ -185,6 +185,72 @@
   .t3-card.white { border-color: #5eead4; }
   .t3-card.red { border-color: #fb7185; }
   .t3-card.yellow { border-color: #facc15; }
+  .t3-card.green { border-color: #22c55e; }
+  .t3-card.purple { border-color: #a855f7; }
+  .t3-card.orange { border-color: #f97316; }
+  .t3-card.pink { border-color: #ec4899; }
+  .t3-del-btn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.35);
+    background: rgba(15, 23, 42, 0.85);
+    color: #fff;
+    font-size: 16px;
+    line-height: 1;
+    font-weight: 800;
+    cursor: pointer;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .t3-del-btn:active { transform: scale(0.92); background: #ef4444; }
+  .t3-badge { cursor: pointer; }
+  .t3-team-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .t3-add-btn {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 2px dashed rgba(250, 204, 21, 0.65);
+    background: rgba(250, 204, 21, 0.12);
+    color: #fef08a;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .t3-add-btn:active { transform: scale(0.97); }
+  .brk-sensor-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 8px 0 10px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid var(--border);
+  }
+  .brk-sensor-status {
+    width: 100%;
+    font-size: 12px;
+    color: var(--gold);
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .board-stack.smash {
+    animation: t3Smash 0.35s ease;
+  }
   .t3-card.active-turn {
     box-shadow: 0 0 0 3px #facc15, 0 0 24px rgba(250, 204, 21, 0.45);
     transform: scale(1.015);
@@ -933,7 +999,10 @@
         <button type="button" class="chip-btn active" id="t3HideBtn">점수 숨기기 ON</button>
       </div>
 
-      <button type="button" class="t3-relay-btn" id="t3RelayStartBtn">▶ 1→2→3→4번 순서대로 센서 측정 시작</button>
+      <div class="t3-team-bar">
+        <button type="button" class="t3-relay-btn" id="t3RelayStartBtn" style="flex:1;min-width:200px;margin:0;">▶ 1→2→3→4번 순서대로 센서 측정 시작</button>
+        <button type="button" class="t3-add-btn" id="t3AddTeamBtn">+ 팀/선수 추가</button>
+      </div>
 
       <div class="team3-grid" id="t3Grid"></div>
 
@@ -1083,6 +1152,13 @@
           <button type="button" class="preset-btn active" data-brkgoal="5">5장</button>
           <button type="button" class="preset-btn" data-brkgoal="7">7장</button>
           <button type="button" class="preset-btn" data-brkgoal="10">10장</button>
+        </div>
+
+        <div class="brk-sensor-bar">
+          <button type="button" class="chip-btn" id="brkSensorChungBtn" style="min-height:38px;font-size:13px;">청팀 진동 센서</button>
+          <button type="button" class="chip-btn" id="brkSensorHongBtn" style="min-height:38px;font-size:13px;">홍팀 진동 센서</button>
+          <button type="button" class="chip-btn" id="brkSensorOffBtn" style="min-height:38px;font-size:13px;">센서 끄기</button>
+          <div class="brk-sensor-status" id="brkSensorStatus">센서를 켜고 폰을 송판·매트 위에 두면 진동에 맞춰 깨져요!</div>
         </div>
 
         <div class="split-arena">
@@ -1710,24 +1786,109 @@
       renderBrk();
     });
   });
-  document.getElementById("brkChungHitBtn").addEventListener("click", () => {
-    if (brkChung < brkGoal) {
+  function triggerBrkHit(side) {
+    if (side === "chung" && brkChung < brkGoal) {
       brkChung++;
-      beep(360, 0.08, 0.14, "square");
-      vibe(35);
-      if (brkChung === brkGoal) { cheer(); speak(`${brkChungName.value || "청팀"} 완파!`); }
+      smashSound();
+      vibe([30, 20, 40]);
+      brkChungStack.classList.remove("smash");
+      void brkChungStack.offsetWidth;
+      brkChungStack.classList.add("smash");
+      if (brkChung === brkGoal) {
+        stopBrkSensor();
+        cheer();
+        speak(`${brkChungName.value || "청팀"} 완파!`);
+      }
       renderBrk();
-    }
-  });
-  document.getElementById("brkHongHitBtn").addEventListener("click", () => {
-    if (brkHong < brkGoal) {
+    } else if (side === "hong" && brkHong < brkGoal) {
       brkHong++;
-      beep(320, 0.08, 0.14, "square");
-      vibe(35);
-      if (brkHong === brkGoal) { cheer(); speak(`${brkHongName.value || "홍팀"} 완파!`); }
+      smashSound();
+      vibe([30, 20, 40]);
+      brkHongStack.classList.remove("smash");
+      void brkHongStack.offsetWidth;
+      brkHongStack.classList.add("smash");
+      if (brkHong === brkGoal) {
+        stopBrkSensor();
+        cheer();
+        speak(`${brkHongName.value || "홍팀"} 완파!`);
+      }
       renderBrk();
     }
-  });
+  }
+
+  let brkSensorSide = null;
+  let brkMotionHandler = null;
+  let brkCooldownUntil = 0;
+  let brkEventCheckTimer = null;
+  let brkEventCount = 0;
+  const brkSensorChungBtn = document.getElementById("brkSensorChungBtn");
+  const brkSensorHongBtn = document.getElementById("brkSensorHongBtn");
+  const brkSensorStatus = document.getElementById("brkSensorStatus");
+
+  function stopBrkSensor() {
+    brkSensorSide = null;
+    if (brkMotionHandler) {
+      window.removeEventListener("devicemotion", brkMotionHandler);
+      brkMotionHandler = null;
+    }
+    if (brkEventCheckTimer) { clearTimeout(brkEventCheckTimer); brkEventCheckTimer = null; }
+    if (brkSensorChungBtn) brkSensorChungBtn.classList.remove("active");
+    if (brkSensorHongBtn) brkSensorHongBtn.classList.remove("active");
+    if (brkSensorStatus) brkSensorStatus.textContent = "센서를 켜고 폰을 송판·매트 위에 두면 진동에 맞춰 깨져요!";
+  }
+
+  async function startBrkSensor(side) {
+    stopBrkSensor();
+    getCtx();
+    const granted = await requestMotionPerm();
+    if (!granted) {
+      brkSensorStatus.textContent = "센서 권한이 막혀 있어요 · 아래 '격파 성공!' 버튼으로 터치해도 돼요";
+      toast("센서 권한이 필요해요 (사파리 HTTPS에서 열어 주세요)");
+      return;
+    }
+    brkSensorSide = side;
+    brkEventCount = 0;
+    const teamLabel = side === "chung" ? (brkChungName.value.trim() || "청팀") : (brkHongName.value.trim() || "홍팀");
+    (side === "chung" ? brkSensorChungBtn : brkSensorHongBtn).classList.add("active");
+    brkSensorStatus.textContent = `${teamLabel} 진동 센서 대기 중… 충격을 주면 송판이 깨져요!`;
+    speak(`${teamLabel} 송판 준비!`);
+
+    brkMotionHandler = (ev) => {
+      if (!brkSensorSide) return;
+      brkEventCount++;
+      if (Date.now() < brkCooldownUntil) return;
+      let mag = 0;
+      const ax = ev.acceleration && ev.acceleration.x;
+      const ay = ev.acceleration && ev.acceleration.y;
+      const az = ev.acceleration && ev.acceleration.z;
+      if (ax !== null && ax !== undefined && (Math.abs(ax) + Math.abs(ay || 0) + Math.abs(az || 0)) > 0.05) {
+        mag = Math.sqrt(ax * ax + (ay || 0) * (ay || 0) + (az || 0) * (az || 0));
+      } else if (ev.accelerationIncludingGravity) {
+        const gx = ev.accelerationIncludingGravity.x || 0;
+        const gy = ev.accelerationIncludingGravity.y || 0;
+        const gz = ev.accelerationIncludingGravity.z || 0;
+        mag = Math.abs(Math.sqrt(gx * gx + gy * gy + gz * gz) - 9.81);
+      }
+      if (mag > 5.5) {
+        brkCooldownUntil = Date.now() + 700;
+        triggerBrkHit(brkSensorSide);
+      }
+    };
+    window.addEventListener("devicemotion", brkMotionHandler);
+
+    brkEventCheckTimer = setTimeout(() => {
+      if (brkSensorSide && brkEventCount === 0) {
+        brkSensorStatus.textContent = "센서 신호가 안 들어와요 · 아래 '격파 성공!' 버튼으로 터치해도 돼요";
+      }
+    }, 1200);
+  }
+
+  brkSensorChungBtn.addEventListener("click", () => startBrkSensor("chung"));
+  brkSensorHongBtn.addEventListener("click", () => startBrkSensor("hong"));
+  document.getElementById("brkSensorOffBtn").addEventListener("click", () => { stopBrkSensor(); toast("송판 센서를 껐어요"); });
+
+  document.getElementById("brkChungHitBtn").addEventListener("click", () => triggerBrkHit("chung"));
+  document.getElementById("brkHongHitBtn").addEventListener("click", () => triggerBrkHit("hong"));
   document.getElementById("brkChungUndoBtn").addEventListener("click", () => { brkChung = Math.max(0, brkChung - 1); renderBrk(); });
   document.getElementById("brkHongUndoBtn").addEventListener("click", () => { brkHong = Math.max(0, brkHong - 1); renderBrk(); });
   document.getElementById("brkResetBtn").addEventListener("click", () => { brkChung = 0; brkHong = 0; renderBrk(); toast("새 송판을 세웠어요!"); });
@@ -2122,13 +2283,38 @@
     toast("이름을 새로 입력해 주세요");
   });
 
-  // ---------- 0. 4-TEAM SENSOR RELAY ARENA ----------
-  const T3_TEAMS = [
-    { num: 1, id: "blue", name: "청팀", mascot: "호랑이", img: "team-tiger.png" },
-    { num: 2, id: "white", name: "백팀", mascot: "드래곤", img: "team-dragon.png" },
-    { num: 3, id: "red", name: "홍팀", mascot: "로봇", img: "team-robot.png" },
-    { num: 4, id: "yellow", name: "황팀", mascot: "토끼", img: "team-rabbit.png" }
+  // ---------- 0. MULTI-TEAM SENSOR RELAY ARENA (2~16 TEAMS) ----------
+  const T3_PRESETS = [
+    { color: "blue", name: "청팀", mascot: "호랑이", img: "team-tiger.png" },
+    { color: "white", name: "백팀", mascot: "드래곤", img: "team-dragon.png" },
+    { color: "red", name: "홍팀", mascot: "로봇", img: "team-robot.png" },
+    { color: "yellow", name: "황팀", mascot: "토끼", img: "team-rabbit.png" },
+    { color: "green", name: "녹팀", mascot: "드래곤", img: "team-dragon.png" },
+    { color: "purple", name: "보라팀", mascot: "로봇", img: "team-robot.png" },
+    { color: "orange", name: "주황팀", mascot: "호랑이", img: "team-tiger.png" },
+    { color: "pink", name: "분홍팀", mascot: "토끼", img: "team-rabbit.png" }
   ];
+  let t3Seq = 5;
+  let T3_TEAMS = [
+    { num: 1, id: "blue", color: "blue", name: "청팀", mascot: "호랑이", img: "team-tiger.png" },
+    { num: 2, id: "white", color: "white", name: "백팀", mascot: "드래곤", img: "team-dragon.png" },
+    { num: 3, id: "red", color: "red", name: "홍팀", mascot: "로봇", img: "team-robot.png" },
+    { num: 4, id: "yellow", color: "yellow", name: "황팀", mascot: "토끼", img: "team-rabbit.png" }
+  ];
+  function ensureT3State(id) {
+    if (!t3State[id]) t3State[id] = { total: 0, round: 0, done: 0 };
+    return t3State[id];
+  }
+  function renumberT3Teams() {
+    T3_TEAMS.forEach((t, i) => { t.num = i + 1; });
+    const relayBtn = document.getElementById("t3RelayStartBtn");
+    if (relayBtn) {
+      const seq = T3_TEAMS.length <= 6
+        ? T3_TEAMS.map(t => t.num).join("→")
+        : `1→…→${T3_TEAMS.length}`;
+      relayBtn.textContent = `▶ ${seq}번 순서대로 센서 측정 시작`;
+    }
+  }
   let t3Round = 1;
   let t3Hide = true;
   let t3Revealed = false;
@@ -2218,8 +2404,10 @@
   function recordT3Impact(teamId, powerScore) {
     stopT3Sensor();
     const team = T3_TEAMS.find(t => t.id === teamId);
-    t3State[teamId].round += powerScore;
-    t3State[teamId].done = Math.min(3, t3State[teamId].done + 1);
+    if (!team) return;
+    const st = ensureT3State(teamId);
+    st.round += powerScore;
+    st.done = Math.min(3, st.done + 1);
     t3Revealed = false;
     smashSound();
     spawnSplinters();
@@ -2240,7 +2428,7 @@
         t3ActiveId = null;
         sensorModal.classList.remove("open");
         speak("모두 도전 완료! 결과 공개 버튼을 눌러 주세요!");
-        toast("1~4번 측정 완료! '결과 공개!'를 눌러 보세요");
+        toast(`1~${T3_TEAMS.length}번 측정 완료! '결과 공개!'를 눌러 보세요`);
         renderT3();
       }, 1400);
     } else {
@@ -2355,21 +2543,23 @@
   }
 
   function renderT3(smashId = null) {
+    renumberT3Teams();
     t3RoundLabel.textContent = `${t3Round}번째 도전`;
     t3HideBtn.textContent = t3Hide ? "점수 숨기기 ON" : "점수 숨기기 OFF";
     t3HideBtn.classList.toggle("active", t3Hide);
 
     t3Grid.innerHTML = "";
     T3_TEAMS.forEach(team => {
-      const st = t3State[team.id];
+      const st = ensureT3State(team.id);
       const showVal = !t3Hide || t3Revealed;
       const dots = [0, 1, 2].map(i => `<span class="t3-dot ${i < st.done ? "done" : ""}"></span>`).join("");
       const card = document.createElement("div");
-      card.className = `t3-card ${team.id}` + (t3ActiveId === team.id ? " active-turn" : "") + (smashId === team.id ? " smash" : "");
+      card.className = `t3-card ${team.color || team.id}` + (t3ActiveId === team.id ? " active-turn" : "") + (smashId === team.id ? " smash" : "");
       card.innerHTML = `
         <div class="t3-img-wrap">
           <img class="t3-img" src="${team.img}" alt="${team.name} ${team.mascot}" />
-          <div class="t3-badge">${team.num}번 ${team.name} · ${team.mascot}</div>
+          <div class="t3-badge" data-t3rename="${team.id}" title="눌러서 이름 수정">${team.num}번 ${team.name} · ${team.mascot} ✎</div>
+          ${T3_TEAMS.length > 2 ? `<button type="button" class="t3-del-btn" data-t3del="${team.id}" aria-label="${team.name} 삭제">×</button>` : ""}
           ${st.done > 0 ? `<div class="t3-done-tag">도전 완료!</div>` : ""}
           <div class="t3-dots">${dots}</div>
         </div>
@@ -2388,6 +2578,37 @@
       t3Grid.appendChild(card);
     });
 
+    t3Grid.querySelectorAll("[data-t3rename]").forEach(el => {
+      el.addEventListener("click", () => {
+        const team = T3_TEAMS.find(t => t.id === el.dataset.t3rename);
+        if (!team) return;
+        const next = prompt("팀 또는 선수 이름을 입력하세요", team.name);
+        if (next && next.trim()) {
+          team.name = next.trim().slice(0, 10);
+          renderT3();
+        }
+      });
+    });
+
+    t3Grid.querySelectorAll("[data-t3del]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (T3_TEAMS.length <= 2) {
+          toast("최소 2팀은 있어야 해요!");
+          return;
+        }
+        const id = btn.dataset.t3del;
+        const team = T3_TEAMS.find(t => t.id === id);
+        T3_TEAMS = T3_TEAMS.filter(t => t.id !== id);
+        if (t3ActiveId === id) {
+          stopT3Sensor();
+          t3ActiveId = null;
+          sensorModal.classList.remove("open");
+        }
+        renderT3();
+        if (team) toast(`${team.name}을 뺐어요`);
+      });
+    });
+
     t3Grid.querySelectorAll("[data-t3sensor]").forEach(btn => {
       btn.addEventListener("click", () => openT3Sensor(btn.dataset.t3sensor, false));
     });
@@ -2395,8 +2616,9 @@
     t3Grid.querySelectorAll("[data-t3plus]").forEach(btn => {
       btn.addEventListener("click", () => {
         const id = btn.dataset.t3plus;
-        t3State[id].round += parseInt(btn.dataset.amt, 10);
-        t3State[id].done = Math.min(3, t3State[id].done + 1);
+        const st = ensureT3State(id);
+        st.round += parseInt(btn.dataset.amt, 10);
+        st.done = Math.min(3, st.done + 1);
         t3Revealed = false;
         smashSound();
         vibe(20);
@@ -2407,9 +2629,10 @@
     t3Grid.querySelectorAll("[data-t3rand]").forEach(btn => {
       btn.addEventListener("click", () => {
         const id = btn.dataset.t3rand;
+        const st = ensureT3State(id);
         const pts = 240 + Math.floor(Math.random() * 680);
-        t3State[id].round += pts;
-        t3State[id].done = Math.min(3, t3State[id].done + 1);
+        st.round += pts;
+        st.done = Math.min(3, st.done + 1);
         t3Revealed = false;
         smashSound();
         vibe(30);
@@ -2420,12 +2643,33 @@
     renderT3Rank();
   }
 
+  document.getElementById("t3AddTeamBtn").addEventListener("click", () => {
+    if (T3_TEAMS.length >= 16) {
+      toast("최대 16팀까지 추가할 수 있어요!");
+      return;
+    }
+    const preset = T3_PRESETS[T3_TEAMS.length % T3_PRESETS.length];
+    const id = `team_${t3Seq++}`;
+    const num = T3_TEAMS.length + 1;
+    T3_TEAMS.push({
+      num,
+      id,
+      color: preset.color,
+      name: `${num}번팀`,
+      mascot: preset.mascot,
+      img: preset.img
+    });
+    ensureT3State(id);
+    renderT3();
+    toast(`${num}번팀을 추가했어요! (이름을 눌러 바꿀 수 있어요)`);
+  });
+
   function renderT3Rank() {
     const showTotal = !t3Hide || t3Revealed;
     t3StatusText.textContent = showTotal ? "순위 공개 완료!" : "결과 공개 중…";
     const sorted = T3_TEAMS.map(t => ({
       ...t,
-      total: t3State[t.id].total + t3State[t.id].round
+      total: ensureT3State(t.id).total + ensureT3State(t.id).round
     })).sort((a, b) => b.total - a.total);
 
     t3RankList.innerHTML = "";
@@ -2468,7 +2712,7 @@
     cheer();
     const sorted = T3_TEAMS.map(t => ({
       ...t,
-      score: t3State[t.id].round
+      score: ensureT3State(t.id).round
     })).sort((a, b) => b.score - a.score);
     t3Banner.textContent = `이번 라운드 1등: ${sorted[0].num}번 ${sorted[0].name} (${sorted[0].mascot}) · ${sorted[0].score}점!`;
     t3Banner.classList.add("show");
@@ -2478,9 +2722,10 @@
   document.getElementById("t3NextRoundBtn").addEventListener("click", () => {
     stopT3Sensor();
     T3_TEAMS.forEach(t => {
-      t3State[t.id].total += t3State[t.id].round;
-      t3State[t.id].round = 0;
-      t3State[t.id].done = 0;
+      const st = ensureT3State(t.id);
+      st.total += st.round;
+      st.round = 0;
+      st.done = 0;
     });
     t3Round++;
     t3Revealed = false;
