@@ -30,15 +30,15 @@
   .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
 
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-  .team-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .team-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
   .team-btn {
     border: 2px solid var(--line); background: rgba(255,255,255,0.05); color: var(--text);
     border-radius: 12px; padding: 10px 4px; font-weight: 800; font-size: 13px; cursor: pointer;
   }
-  .team-btn.active[data-team="1"] { background: #2563eb; border-color: #93c5fd; }
-  .team-btn.active[data-team="2"] { background: #e2e8f0; color: #0f172a; border-color: #ffffff; }
-  .team-btn.active[data-team="3"] { background: #e11d48; border-color: #fda4af; }
-  .team-btn.active[data-team="4"] { background: #eab308; color: #0f172a; border-color: #fef08a; }
+  .team-btn.active.c-blue { background: #2563eb; border-color: #93c5fd; }
+  .team-btn.active.c-white { background: #e2e8f0; color: #0f172a; border-color: #ffffff; }
+  .team-btn.active.c-red { background: #e11d48; border-color: #fda4af; }
+  .team-btn.active.c-yellow { background: #eab308; color: #0f172a; border-color: #fef08a; }
 
   .start-btn {
     width: 100%; padding: 18px; border: none; border-radius: 16px;
@@ -134,20 +134,29 @@
   const statusBox = document.getElementById('statusBox');
   const sensorBtn = document.getElementById('sensorBtn');
 
+  let teamList = [
+    { id: 1, name: '청팀', key: 'blue' },
+    { id: 2, name: '백팀', key: 'white' },
+    { id: 3, name: '홍팀', key: 'red' },
+    { id: 4, name: '황팀', key: 'yellow' }
+  ];
   function updateTeamUI() {
-    document.querySelectorAll('.team-btn').forEach(b => {
-      b.classList.toggle('active', Number(b.dataset.team) === team);
+    const row = document.getElementById('teamRow');
+    row.innerHTML = '';
+    teamList.forEach(t => {
+      const b = document.createElement('button');
+      b.className = `team-btn c-${t.key || 'blue'}` + (t.id === team ? ' active' : '');
+      b.dataset.team = String(t.id);
+      b.textContent = `${t.id} ${t.name}`;
+      b.addEventListener('click', () => {
+        team = t.id;
+        updateTeamUI();
+        sendPing();
+      });
+      row.appendChild(b);
     });
   }
   updateTeamUI();
-
-  document.querySelectorAll('.team-btn').forEach(b => {
-    b.addEventListener('click', () => {
-      team = Number(b.dataset.team);
-      updateTeamUI();
-      sendPing();
-    });
-  });
 
   document.getElementById('sensSlider').addEventListener('input', e => {
     threshold = Number(e.target.value);
@@ -181,7 +190,11 @@
     client.on('message', (_, payload) => {
       try {
         const msg = JSON.parse(payload.toString());
-        if (msg.type === 'timing_wait') {
+        if (msg.type === 'teams' && Array.isArray(msg.teams) && msg.teams.length) {
+          teamList = msg.teams;
+          if (!teamList.find(t => t.id === team)) team = teamList[0].id;
+          updateTeamUI();
+        } else if (msg.type === 'timing_wait') {
           timingGo = false;
           bigText.textContent = '준비…';
           subText.textContent = '빔 화면 "차기!" 신호를 기다리세요!';
