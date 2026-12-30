@@ -1951,8 +1951,10 @@
   }
 
   function calcPower2000(mag) {
-    const norm = 1 - Math.exp(-Math.max(0, mag) / 26);
-    return Math.max(150, Math.min(2000, Math.round(150 + norm * 1850)));
+    // Power-law curve: light taps stay low (100~240), strong kicks soar (1000~2000)
+    const x = Math.max(0, (mag - 3) / 55);
+    const curved = Math.pow(Math.min(1, x), 1.45);
+    return Math.max(100, Math.min(2000, Math.round(100 + curved * 1900)));
   }
 
   function applyPower(score, rawPeak) {
