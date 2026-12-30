@@ -1209,7 +1209,7 @@
 
         <div class="mega-pad power-pad" id="pwrPad" role="button" tabindex="0">
           <div class="mega-num" id="pwrScore">0</div>
-          <div class="mega-label" id="pwrLabel">파워 점수 (최대 999)</div>
+          <div class="mega-label" id="pwrLabel">파워 점수 (최대 2000)</div>
           <div class="mega-sub" id="pwrSub">"센서 켜기 → 측정 시작" 후 흔들림을 주거나, 여기를 연타해 테스트하세요!</div>
         </div>
 
@@ -1927,29 +1927,39 @@
     });
   }
 
+  function calcPower2000(mag) {
+    const norm = 1 - Math.exp(-Math.max(0, mag) / 26);
+    return Math.max(150, Math.min(2000, Math.round(150 + norm * 1850)));
+  }
+
   function applyPower(score, rawPeak) {
-    const clamped = Math.min(999, Math.max(0, Math.round(score)));
+    const clamped = Math.min(2000, Math.max(0, Math.round(score)));
     if (clamped > pwrScore) {
       pwrScore = clamped;
       pwrPeak = Math.max(pwrPeak, Math.round(rawPeak));
       pwrScoreEl.textContent = String(pwrScore);
       pwrMaxPeak.textContent = String(pwrPeak);
-      pwrFill.style.width = `${Math.round((pwrScore / 999) * 100)}%`;
-      pwrLabel.textContent = pwrScore >= 750 ? "대박! 폭풍 위력!" : pwrScore >= 450 ? "강력한 격파!" : "좋은 파워예요!";
+      pwrFill.style.width = `${Math.round((pwrScore / 2000) * 100)}%`;
+      pwrLabel.textContent = pwrScore >= 1600 ? "전설의 일격!! 폭풍 위력!" : pwrScore >= 1100 ? "폭발 격파!" : pwrScore >= 600 ? "강한 타격!" : "좋은 파워예요!";
       pwrPad.classList.add("pulse");
       setTimeout(() => pwrPad.classList.remove("pulse"), 120);
-      beep(200 + pwrScore * 0.6, 0.11, 0.12, "square");
+      beep(200 + pwrScore * 0.3, 0.11, 0.12, "square");
       vibe(45);
     }
   }
 
   function onPowerMotion(e) {
     if (!pwrSensorOn || !pwrArmed) return;
+    let mag = 0;
     const acc = e.acceleration;
-    if (!acc) return;
-    const mag = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2);
-    if (mag > 8) {
-      applyPower(mag * 19, mag);
+    if (acc && acc.x !== null && acc.x !== undefined && (Math.abs(acc.x) + Math.abs(acc.y || 0) + Math.abs(acc.z || 0)) > 0.05) {
+      mag = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2);
+    } else if (e.accelerationIncludingGravity) {
+      const g = e.accelerationIncludingGravity;
+      mag = Math.abs(Math.sqrt((g.x || 0) ** 2 + (g.y || 0) ** 2 + (g.z || 0) ** 2) - 9.81);
+    }
+    if (mag > 6) {
+      applyPower(calcPower2000(mag), mag);
     }
   }
 
@@ -2001,8 +2011,8 @@
     pwrTapStreak++;
     clearTimeout(pwrTapReset);
     pwrTapReset = setTimeout(() => { pwrTapStreak = 0; }, 900);
-    const simulated = Math.min(999, 260 + pwrTapStreak * 115 + Math.floor(Math.random() * 90));
-    applyPower(simulated, simulated / 19);
+    const simulated = Math.min(2000, 280 + pwrTapStreak * 230 + Math.floor(Math.random() * 190));
+    applyPower(simulated, simulated / 40);
     pwrSub.textContent = "터치 테스트 모드 (실제 센서는 '센서 켜기'를 눌러 주세요)";
   });
 
@@ -2504,7 +2514,7 @@
       if (mag > 5.5 && !t3SpikeTimer) {
         sensorState.textContent = "충격 감지! 최대 힘 측정 중…";
         t3SpikeTimer = setTimeout(() => {
-          const pts = Math.max(150, Math.min(2000, Math.round(150 + t3PeakAcc * 58)));
+          const pts = calcPower2000(t3PeakAcc);
           recordT3Impact(teamId, pts);
         }, 250);
       }
