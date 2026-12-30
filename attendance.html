@@ -332,6 +332,36 @@
   </div>
 </div>
 
+<!-- POOM POKEMON-STYLE CARD MODAL -->
+<div class="modal-bg" id="cardModal">
+  <div class="modal" style="max-width:420px;">
+    <div class="card-title">
+      <span id="cardModalTitle">🃏 태권 포켓몬 카드</span>
+      <button class="btn sm" id="closeCardBtn">닫기</button>
+    </div>
+    <div style="display:flex; justify-content:center; background:#070b14; padding:12px; border-radius:14px; border:1px solid var(--line);">
+      <canvas id="pokeCanvas" width="600" height="840" style="width:100%; max-width:290px; height:auto; border-radius:14px; box-shadow:0 12px 30px rgba(0,0,0,0.6);"></canvas>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>필살기 이름</label><input type="text" id="cardSkill" placeholder="예: 불꽃 뒤돌려차기" /></div>
+      <div class="field">
+        <label>그림 느낌</label>
+        <select id="cardStyle">
+          <option value="cartoon" selected>캐릭터풍 (포스터)</option>
+          <option value="clean">선명한 원본</option>
+          <option value="comic">만화 고대비</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <label class="btn blue sm grow" style="cursor:pointer;">📷 사진 고르기<input type="file" id="cardPhotoFile" accept="image/*" style="display:none" /></label>
+      <button class="btn sm grow" id="cardRedrawBtn">🔄 카드 새로 그리기</button>
+    </div>
+    <div class="sub">얼굴 사진은 서버로 안 보내고 <b>이 기기에서만</b> 카드로 그려져요. PNG 저장해서 어머님께 보내거나 출력하면 끝!</div>
+    <button class="btn primary" id="downloadCardBtn">💾 카드 이미지(PNG) 저장</button>
+  </div>
+</div>
+
 <!-- FACE REGISTRATION MODAL -->
 <div class="modal-bg" id="regModal">
   <div class="modal">
@@ -832,6 +862,245 @@
     saveAll(); render();
   });
 
+  // Poom Pokemon-style trading card generator (100% local HTML5 canvas)
+  let cardStudentId = null;
+  let cardImg = null;
+  function countStudentAttendance(stuId) {
+    let n = 0;
+    Object.values(allLogs || {}).forEach(day => { if (day && day[stuId]?.inTime) n++; });
+    return n;
+  }
+  function openCardModal(stuId) {
+    const stu = students.find(s => s.id === stuId);
+    if (!stu) return;
+    cardStudentId = stuId;
+    cardImg = null;
+    if (stu.cardPhoto) {
+      const im = new Image();
+      im.onload = () => { cardImg = im; drawPokeCard(); };
+      im.src = stu.cardPhoto;
+    }
+    document.getElementById('cardModalTitle').textContent = `🃏 ${stu.name} 태권 카드`;
+    document.getElementById('cardSkill').value = stu.cardSkill || (stu.poom ? `${stu.poom}품 필살 뒤후리기` : '번개 앞차기');
+    document.getElementById('cardModal').classList.add('open');
+    drawPokeCard();
+  }
+  function closeCardModal() {
+    document.getElementById('cardModal').classList.remove('open');
+    cardStudentId = null;
+  }
+  document.getElementById('closeCardBtn').addEventListener('click', closeCardModal);
+  document.getElementById('cardRedrawBtn').addEventListener('click', () => {
+    const stu = students.find(s => s.id === cardStudentId);
+    if (stu) { stu.cardSkill = document.getElementById('cardSkill').value.trim(); saveAll(); }
+    drawPokeCard();
+  });
+  document.getElementById('cardStyle').addEventListener('change', drawPokeCard);
+  document.getElementById('cardPhotoFile').addEventListener('change', e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const im = new Image();
+      im.onload = () => {
+        // Resize locally so localStorage stays tiny
+        const tmp = document.createElement('canvas');
+        const max = 420;
+        const sc = Math.min(1, max / Math.max(im.width, im.height));
+        tmp.width = Math.round(im.width * sc);
+        tmp.height = Math.round(im.height * sc);
+        tmp.getContext('2d').drawImage(im, 0, 0, tmp.width, tmp.height);
+        const dataUrl = tmp.toDataURL('image/jpeg', 0.82);
+        const stu = students.find(s => s.id === cardStudentId);
+        if (stu) { stu.cardPhoto = dataUrl; saveAll(); }
+        cardImg = im;
+        drawPokeCard();
+      };
+      im.src = ev.target.result;
+    };
+    reader.readAsDataURL(f);
+    e.target.value = '';
+  });
+  document.getElementById('downloadCardBtn').addEventListener('click', () => {
+    const stu = students.find(s => s.id === cardStudentId);
+    const cv = document.getElementById('pokeCanvas');
+    const a = document.createElement('a');
+    a.download = `taekwon-card-${stu ? stu.name : 'student'}.png`;
+    a.href = cv.toDataURL('image/png');
+    a.click();
+  });
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function applyStylizedFilter(ctx, x, y, w, h, mode) {
+    if (mode === 'clean') return;
+    try {
+      const id = ctx.getImageData(x, y, w, h);
+      const d = id.data;
+      const levels = mode === 'comic' ? 4 : 6;
+      const step = 255 / levels;
+      for (let i = 0; i < d.length; i += 4) {
+        let r = d[i], g = d[i+1], b = d[i+2];
+        // Boost saturation gently for trading-card look
+        const avg = (r + g + b) / 3;
+        const sat = mode === 'comic' ? 1.45 : 1.28;
+        r = Math.min(255, Math.max(0, avg + (r - avg) * sat));
+        g = Math.min(255, Math.max(0, avg + (g - avg) * sat));
+        b = Math.min(255, Math.max(0, avg + (b - avg) * sat));
+        // Posterize for anime/character feel
+        d[i] = Math.round(r / step) * step;
+        d[i+1] = Math.round(g / step) * step;
+        d[i+2] = Math.round(b / step) * step;
+      }
+      ctx.putImageData(id, x, y);
+    } catch (_) {}
+  }
+
+  function drawPokeCard() {
+    const stu = students.find(s => s.id === cardStudentId);
+    if (!stu) return;
+    const cv = document.getElementById('pokeCanvas');
+    const ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    const p = Number(stu.poom) || 0;
+    const att = countStudentAttendance(stu.id);
+    const hp = 100 + att * 20 + p * 80;
+    const skill = (document.getElementById('cardSkill').value.trim() || stu.cardSkill || (p ? `${p}품 필살 뒤후리기` : '번개 앞차기'));
+    const styleMode = document.getElementById('cardStyle').value;
+    const pInfo = getPoomInfo(stu);
+
+    const palettes = {
+      0: { frame: '#38bdf8', bg1: '#0c4a6e', bg2: '#0f172a', accent: '#7dd3fc', badge: '도전 수련생' },
+      1: { frame: '#f97316', bg1: '#7c2d12', bg2: '#1e1b4b', accent: '#fdba74', badge: '1품' },
+      2: { frame: '#facc15', bg1: '#713f12', bg2: '#0f172a', accent: '#fef08a', badge: '2품' },
+      3: { frame: '#a855f7', bg1: '#581c87', bg2: '#0f172a', accent: '#e9d5ff', badge: '3품' },
+      4: { frame: '#f43f5e', bg1: '#881337', bg2: '#0c4a6e', accent: '#fde047', badge: '4품' }
+    };
+    const pal = palettes[p] || palettes[0];
+
+    // Outer holographic frame
+    const fg = ctx.createLinearGradient(0, 0, W, H);
+    fg.addColorStop(0, pal.frame);
+    fg.addColorStop(0.5, '#fff7ed');
+    fg.addColorStop(1, pal.frame);
+    ctx.fillStyle = fg;
+    roundRectPath(ctx, 0, 0, W, H, 32);
+    ctx.fill();
+
+    // Inner body
+    const bg = ctx.createLinearGradient(0, 20, W, H - 20);
+    bg.addColorStop(0, pal.bg1);
+    bg.addColorStop(1, pal.bg2);
+    ctx.fillStyle = bg;
+    roundRectPath(ctx, 18, 18, W - 36, H - 36, 22);
+    ctx.fill();
+
+    // Subtle sparkle dots
+    for (let i = 0; i < 28; i++) {
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      const sx = 35 + ((i * 197) % (W - 70));
+      const sy = 35 + ((i * 311) % (H - 70));
+      ctx.beginPath(); ctx.arc(sx, sy, (i % 3) + 2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Header: rank pill + name + HP
+    roundRectPath(ctx, 38, 38, 108, 36, 18);
+    ctx.fillStyle = pal.frame; ctx.fill();
+    ctx.fillStyle = '#0f172a'; ctx.font = '800 20px Pretendard, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(pal.badge, 92, 63);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#f8fafc'; ctx.font = '800 38px "Do Hyeon", sans-serif';
+    ctx.fillText(stu.name, 160, 70);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = pal.accent; ctx.font = '800 28px Pretendard, sans-serif';
+    ctx.fillText(`HP ${hp}`, W - 40, 68);
+
+    // Portrait frame
+    const px = 42, py = 96, pw = W - 84, ph = 390;
+    ctx.save();
+    roundRectPath(ctx, px, py, pw, ph, 20);
+    ctx.fillStyle = '#0b1220'; ctx.fill();
+    ctx.clip();
+    if (cardImg) {
+      const ir = cardImg.width / cardImg.height;
+      const br = pw / ph;
+      let dw, dh, dx, dy;
+      if (ir > br) { dh = ph; dw = dh * ir; dx = px - (dw - pw) / 2; dy = py; }
+      else { dw = pw; dh = dw / ir; dx = px; dy = py - (dh - ph) / 2; }
+      ctx.drawImage(cardImg, dx, dy, dw, dh);
+      applyStylizedFilter(ctx, px, py, pw, ph, styleMode);
+    } else {
+      const ag = ctx.createRadialGradient(W/2, py + ph/2, 20, W/2, py + ph/2, 240);
+      ag.addColorStop(0, pal.frame); ag.addColorStop(1, '#0b1220');
+      ctx.fillStyle = ag; ctx.fillRect(px, py, pw, ph);
+      ctx.textAlign = 'center';
+      ctx.font = '130px sans-serif';
+      ctx.fillText('🥋', W/2, py + ph/2 + 28);
+      ctx.fillStyle = '#e2e8f0'; ctx.font = '700 22px Pretendard, sans-serif';
+      ctx.fillText('아래 [📷 사진 고르기]로 얼굴을 넣어 보세요!', W/2, py + ph - 36);
+    }
+    ctx.restore();
+    roundRectPath(ctx, px, py, pw, ph, 20);
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 6; ctx.stroke();
+
+    // Ribbon info line
+    roundRectPath(ctx, 56, 502, W - 112, 34, 10);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
+    ctx.textAlign = 'center'; ctx.fillStyle = '#f8fafc';
+    ctx.font = '700 18px Pretendard, sans-serif';
+    const subInfo = pInfo
+      ? `${p}품 (${pInfo.acqYM} 취득)  ·  다음 ${pInfo.nextLabel}: ${pInfo.targetYM}`
+      : `${stu.classTime}부  ·  ${stu.note || '태권도 미래의 국가대표!'}`;
+    ctx.fillText(subInfo, W/2, 526);
+
+    // Attack 1
+    ctx.textAlign = 'left';
+    ctx.fillStyle = pal.accent; ctx.font = '800 22px Pretendard, sans-serif';
+    ctx.fillText('⚡', 48, 594);
+    ctx.fillStyle = '#f8fafc'; ctx.font = '800 28px "Do Hyeon", sans-serif';
+    ctx.fillText(skill, 86, 596);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#fef08a'; ctx.font = '800 30px Pretendard, sans-serif';
+    ctx.fillText(`${50 + p * 30}`, W - 48, 596);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#cbd5e1'; ctx.font = '600 18px Pretendard, sans-serif';
+    ctx.fillText('기합과 함께 뻗는 시그니처 기술! 상대의 집중력을 단번에 제압한다.', 50, 628);
+
+    // Divider
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(46, 654); ctx.lineTo(W - 46, 654); ctx.stroke();
+
+    // Attack 2 (Attendance power)
+    ctx.fillStyle = '#86efac'; ctx.font = '800 22px Pretendard, sans-serif';
+    ctx.fillText('🔥', 48, 700);
+    ctx.fillStyle = '#f8fafc'; ctx.font = '800 28px "Do Hyeon", sans-serif';
+    ctx.fillText('성실 출석 오라', 86, 702);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#86efac'; ctx.font = '800 30px Pretendard, sans-serif';
+    ctx.fillText(`${att}회`, W - 48, 702);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#cbd5e1'; ctx.font = '600 18px Pretendard, sans-serif';
+    ctx.fillText('도장에 나올 때마다 HP와 전투력이 쑥쑥 올라간다!', 50, 734);
+
+    // Footer bar
+    roundRectPath(ctx, 40, 766, W - 80, 42, 12);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = pal.accent; ctx.font = '800 17px Pretendard, sans-serif';
+    ctx.fillText(`TAEKWONDO COLLECTOR CARD · ${todayKey().slice(0,4)} EDITION`, W/2, 793);
+  }
+
   // Poom promotion calculation (1->+1y, 2->+2y, 3->+3y, 4->+4y)
   function getPoomInfo(stu) {
     if (!stu.poom || !stu.poomDate) return null;
@@ -1016,12 +1285,14 @@
           </div>
           <div class="btn-row">
             <button class="btn primary sm grow" data-reg="${s.id}">📸 ${cnt ? '얼굴 추가·재촬영' : '얼굴 등록하기'}</button>
-            <button class="btn sm" data-poom="${s.id}">🥋 품 수정</button>
+            <button class="btn blue sm" data-card="${s.id}">🃏 카드</button>
+            <button class="btn sm" data-poom="${s.id}">🥋 품</button>
             <button class="btn red sm" data-del="${s.id}">삭제</button>
           </div>
         </div>`;
       }).join('');
       sEl.querySelectorAll('[data-reg]').forEach(b => b.onclick = () => openRegModal(b.dataset.reg));
+      sEl.querySelectorAll('[data-card]').forEach(b => b.onclick = () => openCardModal(b.dataset.card));
       sEl.querySelectorAll('[data-poom]').forEach(b => b.onclick = () => editPoom(b.dataset.poom));
       sEl.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
         if (!confirm('이 수련생을 삭제할까요?')) return;
