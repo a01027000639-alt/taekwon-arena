@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>태권 출석부 · 얼굴 인식 &amp; 미등원 알림</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Pretendard:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js"></script>
+<style>
+  :root {
+    --bg: #0e1626;
+    --panel: #162238;
+    --panel2: #1d2d4a;
+    --line: rgba(255,255,255,0.1);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --gold: #facc15;
+    --blue: #2563eb;
+    --green: #22c55e;
+    --red: #e11d48;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 12px 12px 88px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .header {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 4px 2px;
+  }
+  .title { font-family: 'Do Hyeon', sans-serif; font-size: 26px; color: var(--gold); letter-spacing: 0.5px; }
+  .sub { font-size: 12px; color: var(--muted); }
+  .clock {
+    font-variant-numeric: tabular-nums; font-weight: 800; font-size: 15px;
+    background: var(--panel); border: 1px solid var(--line); padding: 6px 10px; border-radius: 999px;
+  }
+
+  .tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: var(--panel); padding: 5px; border-radius: 14px; border: 1px solid var(--line);
+    position: sticky; top: 8px; z-index: 20;
+  }
+  .tab {
+    border: none; background: transparent; color: var(--muted); font-weight: 800; font-size: 14px;
+    padding: 10px 6px; border-radius: 10px; cursor: pointer; position: relative;
+  }
+  .tab.active { background: var(--gold); color: #0f172a; }
+  .badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+    background: var(--red); color: #fff; font-size: 11px; font-weight: 800;
+    margin-left: 4px; vertical-align: middle;
+  }
+  .badge.zero { display: none; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .card-title { font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pill {
+    font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px;
+    background: rgba(255,255,255,0.08); color: var(--muted);
+  }
+  .pill.ok { background: rgba(34,197,94,0.18); color: #86efac; }
+  .pill.warn { background: rgba(250,204,21,0.18); color: #fde047; }
+  .pill.err { background: rgba(225,29,72,0.2); color: #fda4af; }
+
+  .view { display: none; flex-direction: column; gap: 12px; }
+  .view.active { display: flex; }
+
+  /* Camera */
+  .cam-box {
+    position: relative; width: 100%; aspect-ratio: 4 / 3; background: #070b14;
+    border-radius: 14px; overflow: hidden; border: 2px solid var(--line);
+  }
+  .cam-box.hit { border-color: var(--green); box-shadow: 0 0 24px rgba(34,197,94,0.45); }
+  video, canvas.overlay {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  }
+  video.mirror, canvas.overlay.mirror { transform: scaleX(-1); }
+  .cam-status {
+    position: absolute; left: 10px; right: 10px; bottom: 10px;
+    background: rgba(14,22,38,0.82); backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.14); border-radius: 10px;
+    padding: 8px 12px; font-size: 13px; font-weight: 700; text-align: center;
+  }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    border: none; border-radius: 12px; padding: 11px 14px; font-weight: 800; font-size: 14px;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    color: var(--text); background: var(--panel2); border: 1px solid var(--line); text-decoration: none;
+  }
+  .btn.primary { background: var(--gold); color: #0f172a; border-color: transparent; }
+  .btn.green { background: var(--green); color: #052e16; border-color: transparent; }
+  .btn.red { background: var(--red); color: #fff; border-color: transparent; }
+  .btn.blue { background: var(--blue); color: #fff; border-color: transparent; }
+  .btn.sm { padding: 7px 10px; font-size: 12px; border-radius: 9px; }
+  .btn.grow { flex: 1; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .toast-hit {
+    background: linear-gradient(135deg, rgba(34,197,94,0.22), rgba(14,22,38,0.95));
+    border: 1.5px solid var(--green); border-radius: 14px; padding: 12px;
+    display: none; flex-direction: column; gap: 8px;
+  }
+  .toast-hit.show { display: flex; }
+
+  /* Lists */
+  .student-list { display: flex; flex-direction: column; gap: 8px; }
+  .stu {
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 12px;
+    padding: 11px 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .stu.late { border-color: rgba(225,29,72,0.7); background: rgba(225,29,72,0.12); }
+  .stu.in { border-color: rgba(34,197,94,0.55); background: rgba(34,197,94,0.08); }
+  .stu-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .stu-name { font-size: 16px; font-weight: 800; }
+  .stu-meta { font-size: 12px; color: var(--muted); }
+  .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 18px 8px; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; font-weight: 700; color: var(--muted); }
+  input[type="text"], input[type="tel"], input[type="time"], input[type="url"], select {
+    width: 100%; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: #0b1220; color: var(--text); font-size: 14px;
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .privacy-note {
+    font-size: 12px; line-height: 1.5; color: #cbd5e1;
+    background: rgba(37,99,235,0.14); border: 1px solid rgba(59,130,246,0.35);
+    border-radius: 12px; padding: 10px 12px;
+  }
+  .warn-note {
+    font-size: 12px; line-height: 1.5; color: #fde68a;
+    background: rgba(250,204,21,0.1); border: 1px solid rgba(250,204,21,0.32);
+    border-radius: 12px; padding: 10px 12px;
+  }
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat {
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 12px;
+    padding: 10px; text-align: center;
+  }
+  .stat-n { font-family: 'Do Hyeon', sans-serif; font-size: 26px; }
+  .stat-l { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Capture modal */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 50;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 440px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .check-line { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: #cbd5e1; line-height: 1.45; }
+  .check-line input { margin-top: 2px; width: 16px; height: 16px; accent-color: var(--gold); }
+  .footer-link { text-align: center; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .footer-link a { color: #93c5fd; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <div class="title">🥋 태권 출석부</div>
+      <div class="sub">얼굴 인식 등원 · 미등원 자동 감지 · 학부모 원터치 문자</div>
+    </div>
+    <div class="clock" id="clockEl">--:--:--</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="kiosk">📷 얼굴 출석</button>
+    <button class="tab" data-tab="alerts">⏰ 알림<span class="badge zero" id="lateBadge">0</span></button>
+    <button class="tab" data-tab="students">👦 수련생</button>
+  </div>
+
+  <!-- TAB 1: FACE KIOSK -->
+  <div class="view active" id="view-kiosk">
+    <div class="stats-row">
+      <div class="stat"><div class="stat-n" style="color:var(--green)" id="stIn">0</div><div class="stat-l">오늘 등원</div></div>
+      <div class="stat"><div class="stat-n" style="color:var(--red)" id="stLate">0</div><div class="stat-l">미등원 감지</div></div>
+      <div class="stat"><div class="stat-n" style="color:var(--gold)" id="stTotal">0</div><div class="stat-l">전체 수련생</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>실시간 얼굴 인식</span>
+        <span class="pill warn" id="modelPill">AI 모델 대기</span>
+      </div>
+      <div class="cam-box" id="camBox">
+        <video id="camVideo" autoplay playsinline muted class="mirror"></video>
+        <canvas id="camOverlay" class="overlay mirror"></canvas>
+        <div class="cam-status" id="camStatus">아래 '카메라 켜기'를 눌러 얼굴 인식을 시작하세요</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary grow" id="startCamBtn">📷 카메라 켜기 &amp; 인식 시작</button>
+        <button class="btn" id="flipCamBtn" disabled>🔄 전/후면</button>
+        <button class="btn" id="voiceToggleBtn">🔊 음성 ON</button>
+      </div>
+      <div class="field">
+        <label>인식 엄격도 (낮을수록 정확, 기본 0.52): <span id="threshVal">0.52</span></label>
+        <input type="range" id="threshSlider" min="0.40" max="0.65" step="0.01" value="0.52" />
+      </div>
+    </div>
+
+    <div class="toast-hit" id="hitToast">
+      <div style="font-weight:800; font-size:16px; color:#86efac" id="hitTitle">✅ 등원 완료!</div>
+      <div style="font-size:13px; color:#e2e8f0" id="hitSub"></div>
+      <div class="btn-row">
+        <a class="btn green grow" id="hitSmsBtn" href="#">📩 어머님께 등원 문자 보내기</a>
+        <button class="btn sm" id="hitCopyBtn">복사</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>수동 원터치 등원 (조명 어두울 때)</span>
+        <span class="pill" id="todayDatePill"></span>
+      </div>
+      <div class="student-list" id="manualList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: LATE ALERTS & SETTINGS -->
+  <div class="view" id="view-alerts">
+    <div class="card">
+      <div class="card-title">
+        <span>🚨 미등원(지각) 자동 감지</span>
+        <select id="graceSelect" style="width:auto; padding:6px 10px; font-size:12px;">
+          <option value="5">수업 +5분 뒤</option>
+          <option value="10" selected>수업 +10분 뒤</option>
+          <option value="15">수업 +15분 뒤</option>
+          <option value="20">수업 +20분 뒤</option>
+        </select>
+      </div>
+      <div class="warn-note">
+        아이폰(iOS)은 보안 정책상 앱이 몰래 자동 문자를 보낼 수 없어요.<br/>
+        여기서는 <b>미등원 학생이 자동으로 빨간 카드</b>에 올라오고, <b>버튼 1번</b>이면 문자 앱에 번호·문구가 다 채워진 채 열립니다!
+      </div>
+      <div class="student-list" id="lateList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>✅ 오늘 등원·하원 현황</span><button class="btn sm" id="resetTodayBtn">오늘 기록 초기화</button></div>
+      <div class="student-list" id="checkedList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>⚙️ 완전 자동 발송 웹훅 (선택 · n8n / 솔라피 / 알리고)</span></div>
+      <div class="sub">나중에 도장 서버나 n8n에 알림톡 API를 연결하면 등원·미등원 이벤트를 아래 주소로 자동 전송할 수 있어요. 비워 두면 기기 안에서만 작동합니다.</div>
+      <div class="field">
+        <label>웹훅 URL (POST JSON)</label>
+        <input type="url" id="webhookInput" placeholder="https://your-n8n.example/webhook/attendance" />
+      </div>
+      <div class="btn-row">
+        <button class="btn blue sm" id="saveWebhookBtn">웹훅 저장</button>
+        <button class="btn sm" id="testWebhookBtn">테스트 전송</button>
+      </div>
+      <div class="sub" id="webhookMsg"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: STUDENTS -->
+  <div class="view" id="view-students">
+    <div class="privacy-note">
+      <b>개인정보 보호 안내:</b> 수련생의 얼굴 사진 원본은 어디에도 저장·전송되지 않으며, <b>숫자 특징값(128개)만 이 기기 브라우저(`localStorage`)에 저장</b>됩니다. 실제 도장에서 사용하실 때는 반드시 학부모님께 <b>얼굴 인식 출석 동의</b>를 받아 주세요.
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>➕ 수련생 등록</span></div>
+      <div class="grid2">
+        <div class="field"><label>이름 *</label><input type="text" id="newName" placeholder="예: 김태권" /></div>
+        <div class="field"><label>수업 타임 *</label><input type="time" id="newTime" value="16:00" /></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>학부모 연락처 *</label><input type="tel" id="newPhone" placeholder="010-1234-5678" /></div>
+        <div class="field"><label>띠 / 메모</label><input type="text" id="newNote" placeholder="예: 노란띠 · 초2" /></div>
+      </div>
+      <label class="check-line">
+        <input type="checkbox" id="newConsent" />
+        <span>학부모님께 얼굴 인식 출석체크 및 기기 내 저장 동의를 확인했습니다.</span>
+      </label>
+      <button class="btn primary" id="addStudentBtn">수련생 추가</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>등록된 수련생 목록</span>
+        <div class="btn-row">
+          <button class="btn sm" id="exportBtn">백업</button>
+          <label class="btn sm" style="cursor:pointer;">복원<input type="file" id="importFile" accept=".json" style="display:none" /></label>
+        </div>
+      </div>
+      <div class="student-list" id="stuManageList"></div>
+    </div>
+  </div>
+
+  <div class="footer-link">
+    <a href="./host.html">← 태권 대결판 PC/빔 점수판으로 돌아가기</a>
+  </div>
+</div>
+
+<!-- FACE REGISTRATION MODAL -->
+<div class="modal-bg" id="regModal">
+  <div class="modal">
+    <div class="card-title">
+      <span id="regTitle">얼굴 등록</span>
+      <button class="btn sm" id="closeRegBtn">닫기</button>
+    </div>
+    <div class="cam-box" style="aspect-ratio:1/1;">
+      <video id="regVideo" autoplay playsinline muted class="mirror"></video>
+      <div class="cam-status" id="regStatus">정면을 보고 밝은 곳에서 촬영하세요 (최대 3장 권장)</div>
+    </div>
+    <div class="sub" id="regCount">현재 등록된 얼굴 샘플: 0 / 3</div>
+    <div class="btn-row">
+      <button class="btn primary grow" id="captureFaceBtn">📸 얼굴 특징 촬영·저장</button>
+      <button class="btn red sm" id="clearFaceBtn">초기화</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model';
+  const LS_STU = 'tk_att_students_v1';
+  const LS_LOG = 'tk_att_log_v1';
+  const LS_SET = 'tk_att_settings_v1';
+
+  const todayKey = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  };
+  const nowHM = () => {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  };
+  const nowHMS = () => {
+    const d = new Date();
+    return `${nowHM()}:${String(d.getSeconds()).padStart(2,'0')}`;
+  };
+
+  let students = loadJson(LS_STU, []);
+  let allLogs = loadJson(LS_LOG, {});
+  let settings = Object.assign({ graceMin: 10, threshold: 0.52, voice: true, webhook: '', notifiedLate: {} }, loadJson(LS_SET, {}));
+  let modelsLoaded = false;
+  let modelsLoading = false;
+  let stream = null;
+  let facingMode = 'user';
+  let detectTimer = null;
+  let lastRecognizedAt = {};
+  let regStream = null;
+  let regStudentId = null;
+
+  function loadJson(k, def) {
+    try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (_) { return def; }
+  }
+  function saveAll() {
+    localStorage.setItem(LS_STU, JSON.stringify(students));
+    localStorage.setItem(LS_LOG, JSON.stringify(allLogs));
+    localStorage.setItem(LS_SET, JSON.stringify(settings));
+  }
+  function getTodayLog() {
+    const k = todayKey();
+    if (!allLogs[k]) allLogs[k] = {};
+    return allLogs[k];
+  }
+  function normPhone(p) { return (p || '').replace(/[^0-9]/g, ''); }
+  function smsHref(phone, body) {
+    const p = normPhone(phone);
+    return `sms:${p}?body=${encodeURIComponent(body)}`;
+  }
+
+  function chime() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(660, ctx.currentTime);
+      o.frequency.setValueAtTime(880, ctx.currentTime + 0.09);
+      g.gain.setValueAtTime(0.12, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.36);
+    } catch (_) {}
+  }
+  function speak(text) {
+    if (!settings.voice) return;
+    try {
+      if (!window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR'; u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  async function fireWebhook(eventType, stu, extra = {}) {
+    if (!settings.webhook) return;
+    try {
+      await fetch(settings.webhook, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          event: eventType,
+          date: todayKey(),
+          time: nowHM(),
+          studentName: stu.name,
+          classTime: stu.classTime,
+          parentPhone: stu.phone,
+          ...extra
+        })
+      });
+    } catch (_) {}
+  }
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('view-' + btn.dataset.tab).classList.add('active');
+      render();
+    });
+  });
+
+  // Init controls
+  document.getElementById('todayDatePill').textContent = todayKey();
+  document.getElementById('graceSelect').value = String(settings.graceMin);
+  document.getElementById('threshSlider').value = String(settings.threshold);
+  document.getElementById('threshVal').textContent = Number(settings.threshold).toFixed(2);
+  document.getElementById('webhookInput').value = settings.webhook || '';
+  document.getElementById('voiceToggleBtn').textContent = settings.voice ? '🔊 음성 ON' : '🔇 음성 OFF';
+
+  document.getElementById('graceSelect').addEventListener('change', e => {
+    settings.graceMin = Number(e.target.value); saveAll(); render();
+  });
+  document.getElementById('threshSlider').addEventListener('input', e => {
+    settings.threshold = Number(e.target.value);
+    document.getElementById('threshVal').textContent = settings.threshold.toFixed(2);
+    saveAll();
+  });
+  document.getElementById('voiceToggleBtn').addEventListener('click', () => {
+    settings.voice = !settings.voice;
+    document.getElementById('voiceToggleBtn').textContent = settings.voice ? '🔊 음성 ON' : '🔇 음성 OFF';
+    saveAll();
+  });
+  document.getElementById('saveWebhookBtn').addEventListener('click', () => {
+    settings.webhook = document.getElementById('webhookInput').value.trim();
+    saveAll();
+    document.getElementById('webhookMsg').textContent = settings.webhook ? '웹훅 주소 저장 완료!' : '웹훅을 비웠습니다(기기 내 전용).';
+  });
+  document.getElementById('testWebhookBtn').addEventListener('click', async () => {
+    const url = document.getElementById('webhookInput').value.trim();
+    if (!url) { document.getElementById('webhookMsg').textContent = '먼저 웹훅 URL을 입력해 주세요.'; return; }
+    settings.webhook = url; saveAll();
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event: 'test', date: todayKey(), time: nowHM(), studentName: '테스트수련생' }) });
+      document.getElementById('webhookMsg').textContent = `전송 응답: HTTP ${r.status}`;
+    } catch (e) {
+      document.getElementById('webhookMsg').textContent = '전송 실패 (CORS 또는 주소 확인 필요)';
+    }
+  });
+
+  // Clock & late check
+  setInterval(() => {
+    document.getElementById('clockEl').textContent = nowHMS();
+    checkLateAuto();
+  }, 1000);
+  document.getElementById('clockEl').textContent = nowHMS();
+
+  function minsSinceMidnight(hm) {
+    const [h, m] = (hm || '00:00').split(':').map(Number);
+    return h * 60 + m;
+  }
+  function getLateMinutes(stu) {
+    const log = getTodayLog();
+    if (log[stu.id]?.inTime) return -1;
+    const nowM = minsSinceMidnight(nowHM());
+    const targetM = minsSinceMidnight(stu.classTime);
+    const diff = nowM - targetM;
+    return diff >= settings.graceMin ? diff : -1;
+  }
+
+  function checkLateAuto() {
+    const today = todayKey();
+    if (!settings.notifiedLate) settings.notifiedLate = {};
+    if (!settings.notifiedLate[today]) settings.notifiedLate[today] = {};
+    let changed = false;
+    students.forEach(stu => {
+      const lateM = getLateMinutes(stu);
+      if (lateM >= 0 && !settings.notifiedLate[today][stu.id]) {
+        settings.notifiedLate[today][stu.id] = nowHM();
+        changed = true;
+        fireWebhook('late', stu, { lateMinutes: lateM, message: `[태권도장] ${stu.name} 수련생이 ${stu.classTime} 수업에 아직 등원하지 않았습니다. 확인 부탁드립니다.` });
+      }
+    });
+    if (changed) { saveAll(); render(); }
+  }
+
+  function checkIn(stuId, via = 'face') {
+    const stu = students.find(s => s.id === stuId);
+    if (!stu) return;
+    const log = getTodayLog();
+    const already = !!log[stuId]?.inTime;
+    const t = nowHM();
+    if (!already) {
+      log[stuId] = { inTime: t, via, outTime: null };
+      saveAll();
+      chime();
+      speak(`${stu.name}, 등원 확인!`);
+      const msg = `[태권도장] ${stu.name} 수련생이 ${t}에 등원했습니다!`;
+      fireWebhook('check_in', stu, { via, message: msg });
+      showToast(stu, msg, `✅ ${stu.name} 등원 완료 (${t})`);
+      const box = document.getElementById('camBox');
+      box.classList.add('hit');
+      setTimeout(() => box.classList.remove('hit'), 1500);
+      render();
+    } else {
+      const msg = `[태권도장] ${stu.name} 수련생이 ${log[stuId].inTime}에 등원했습니다!`;
+      showToast(stu, msg, `이미 등원됨 · ${stu.name} (${log[stuId].inTime})`);
+    }
+  }
+
+  function checkOut(stuId) {
+    const stu = students.find(s => s.id === stuId);
+    const log = getTodayLog();
+    if (!stu || !log[stuId]) return;
+    const t = nowHM();
+    log[stuId].outTime = t;
+    saveAll();
+    const msg = `[태권도장] ${stu.name} 수련생이 ${t}에 하원했습니다! 조심히 귀가하도록 지도하겠습니다.`;
+    fireWebhook('check_out', stu, { message: msg });
+    showToast(stu, msg, `🏠 ${stu.name} 하원 체크 (${t})`);
+    render();
+  }
+
+  function showToast(stu, msg, title) {
+    const el = document.getElementById('hitToast');
+    document.getElementById('hitTitle').textContent = title;
+    document.getElementById('hitSub').textContent = `${stu.classTime}부 · 학부모 ${stu.phone || '번호 없음'}`;
+    const smsBtn = document.getElementById('hitSmsBtn');
+    smsBtn.href = smsHref(stu.phone, msg);
+    smsBtn.textContent = `📩 ${stu.name} 어머님께 문자 보내기`;
+    document.getElementById('hitCopyBtn').onclick = () => copyText(msg);
+    el.classList.add('show');
+  }
+
+  function copyText(txt) {
+    navigator.clipboard?.writeText(txt).then(() => alert('문자 문구를 복사했어요!')).catch(() => prompt('복사해서 쓰세요:', txt));
+  }
+
+  // Models
+  async function ensureModels(statusEl) {
+    if (modelsLoaded) return true;
+    if (modelsLoading) return false;
+    if (!window.faceapi) {
+      setModelPill('AI 로드 실패', 'err');
+      if (statusEl) statusEl.textContent = '얼굴 인식 스크립트를 불러오지 못했어요. 인터넷을 확인해 주세요.';
+      return false;
+    }
+    modelsLoading = true;
+    setModelPill('모델 불러오는 중…', 'warn');
+    if (statusEl) statusEl.textContent = '처음 1회 얼굴 인식 AI 모델을 불러오는 중… (약 5~15초)';
+    try {
+      await Promise.all([
+        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+        faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
+        faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+      ]);
+      modelsLoaded = true;
+      setModelPill('AI 준비 완료', 'ok');
+      return true;
+    } catch (e) {
+      setModelPill('모델 로드 실패', 'err');
+      if (statusEl) statusEl.textContent = '모델 로드 실패: 네트워크를 확인한 뒤 다시 눌러 주세요.';
+      return false;
+    } finally {
+      modelsLoading = false;
+    }
+  }
+  function setModelPill(txt, cls) {
+    const p = document.getElementById('modelPill');
+    p.textContent = txt;
+    p.className = 'pill ' + cls;
+  }
+
+  // Kiosk camera
+  async function startKioskCam() {
+    const statusEl = document.getElementById('camStatus');
+    const ok = await ensureModels(statusEl);
+    if (!ok) return;
+    stopKioskCam();
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+      const v = document.getElementById('camVideo');
+      v.srcObject = stream;
+      v.classList.toggle('mirror', facingMode === 'user');
+      document.getElementById('camOverlay').classList.toggle('mirror', facingMode === 'user');
+      await v.play();
+      document.getElementById('startCamBtn').textContent = '⏹ 카메라 끄기';
+      document.getElementById('flipCamBtn').disabled = false;
+      statusEl.textContent = students.some(s => (s.descriptors || []).length)
+        ? '카메라 정면을 바라보면 자동으로 등원 체크돼요!'
+        : '먼저 [수련생] 탭에서 이름과 얼굴을 등록해 주세요!';
+      startDetectionLoop();
+    } catch (e) {
+      statusEl.textContent = '카메라 권한이 거부되었거나 사용할 수 없어요. 사파리 설정에서 카메라를 허용해 주세요.';
+    }
+  }
+  function stopKioskCam() {
+    if (detectTimer) { clearInterval(detectTimer); detectTimer = null; }
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    const v = document.getElementById('camVideo');
+    v.srcObject = null;
+    const c = document.getElementById('camOverlay');
+    const ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height);
+    document.getElementById('startCamBtn').textContent = '📷 카메라 켜기 & 인식 시작';
+    document.getElementById('flipCamBtn').disabled = true;
+  }
+
+  document.getElementById('startCamBtn').addEventListener('click', () => {
+    if (stream) { stopKioskCam(); document.getElementById('camStatus').textContent = '카메라가 꺼졌어요.'; }
+    else startKioskCam();
+  });
+  document.getElementById('flipCamBtn').addEventListener('click', () => {
+    facingMode = facingMode === 'user' ? 'environment' : 'user';
+    startKioskCam();
+  });
+
+  function buildMatcher() {
+    const labeled = students
+      .filter(s => Array.isArray(s.descriptors) && s.descriptors.length > 0)
+      .map(s => new faceapi.LabeledFaceDescriptors(s.id, s.descriptors.map(arr => new Float32Array(arr))));
+    if (!labeled.length) return null;
+    return new faceapi.FaceMatcher(labeled, settings.threshold);
+  }
+
+  function startDetectionLoop() {
+    const v = document.getElementById('camVideo');
+    const c = document.getElementById('camOverlay');
+    const statusEl = document.getElementById('camStatus');
+    detectTimer = setInterval(async () => {
+      if (!stream || !modelsLoaded || v.readyState < 2) return;
+      const matcher = buildMatcher();
+      const dispW = v.videoWidth || 640, dispH = v.videoHeight || 480;
+      if (c.width !== dispW || c.height !== dispH) { c.width = dispW; c.height = dispH; }
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      try {
+        const dets = await faceapi
+          .detectAllFaces(v, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 }))
+          .withFaceLandmarks(true)
+          .withFaceDescriptors();
+        if (!dets.length) return;
+        for (const d of dets) {
+          const box = d.detection.box;
+          let label = '미등록 얼굴';
+          let color = '#facc15';
+          if (matcher) {
+            const best = matcher.findBestMatch(d.descriptor);
+            if (best.label !== 'unknown') {
+              const stu = students.find(s => s.id === best.label);
+              if (stu) {
+                const pct = Math.max(0, Math.round((1 - best.distance) * 100));
+                label = `${stu.name} (${pct}%)`;
+                color = '#22c55e';
+                const now = Date.now();
+                if (!lastRecognizedAt[stu.id] || now - lastRecognizedAt[stu.id] > 60000) {
+                  lastRecognizedAt[stu.id] = now;
+                  checkIn(stu.id, 'face');
+                  statusEl.textContent = `✅ ${stu.name} 등원 인식 완료! (${nowHM()})`;
+                }
+              }
+            }
+          }
+          ctx.strokeStyle = color; ctx.lineWidth = 4;
+          ctx.strokeRect(box.x, box.y, box.width, box.height);
+          ctx.fillStyle = color;
+          ctx.font = 'bold 20px sans-serif';
+          ctx.fillText(label, box.x, Math.max(24, box.y - 8));
+        }
+      } catch (_) {}
+    }, 650);
+  }
+
+  // Student CRUD
+  document.getElementById('addStudentBtn').addEventListener('click', () => {
+    const name = document.getElementById('newName').value.trim();
+    const classTime = document.getElementById('newTime').value || '16:00';
+    const phone = document.getElementById('newPhone').value.trim();
+    const note = document.getElementById('newNote').value.trim();
+    const consent = document.getElementById('newConsent').checked;
+    if (!name) { alert('수련생 이름을 입력해 주세요.'); return; }
+    if (!phone) { alert('학부모 연락처를 입력해 주세요.'); return; }
+    if (!consent) { alert('학부모 얼굴 인식 동의 확인란에 체크해 주세요.'); return; }
+    const stu = { id: 's_' + Date.now(), name, classTime, phone, note, consent: true, descriptors: [] };
+    students.push(stu);
+    saveAll();
+    document.getElementById('newName').value = '';
+    document.getElementById('newPhone').value = '';
+    document.getElementById('newNote').value = '';
+    render();
+    openRegModal(stu.id);
+  });
+
+  // Face registration modal
+  async function openRegModal(stuId) {
+    const stu = students.find(s => s.id === stuId);
+    if (!stu) return;
+    regStudentId = stuId;
+    document.getElementById('regTitle').textContent = `${stu.name} 얼굴 등록`;
+    document.getElementById('regCount').textContent = `현재 등록된 얼굴 샘플: ${(stu.descriptors||[]).length} / 3`;
+    document.getElementById('regModal').classList.add('open');
+    const st = document.getElementById('regStatus');
+    const ok = await ensureModels(st);
+    if (!ok) return;
+    try {
+      regStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 480 } }, audio: false });
+      const rv = document.getElementById('regVideo');
+      rv.srcObject = regStream;
+      await rv.play();
+      st.textContent = '얼굴이 잘 보이게 맞춘 뒤 아래 촬영 버튼을 눌러 주세요!';
+    } catch (e) {
+      st.textContent = '카메라 권한이 필요해요. 사파리에서 허용해 주세요.';
+    }
+  }
+  function closeRegModal() {
+    document.getElementById('regModal').classList.remove('open');
+    if (regStream) { regStream.getTracks().forEach(t => t.stop()); regStream = null; }
+    document.getElementById('regVideo').srcObject = null;
+    regStudentId = null;
+    render();
+  }
+  document.getElementById('closeRegBtn').addEventListener('click', closeRegModal);
+
+  document.getElementById('captureFaceBtn').addEventListener('click', async () => {
+    const stu = students.find(s => s.id === regStudentId);
+    if (!stu || !modelsLoaded) return;
+    const st = document.getElementById('regStatus');
+    const rv = document.getElementById('regVideo');
+    if (!regStream || rv.readyState < 2) { st.textContent = '카메라가 아직 준비 중이에요.'; return; }
+    st.textContent = '얼굴 분석 중…';
+    try {
+      const det = await faceapi
+        .detectSingleFace(rv, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 }))
+        .withFaceLandmarks(true)
+        .withFaceDescriptor();
+      if (!det) { st.textContent = '얼굴을 못 찾았어요! 조금 더 밝은 곳에서 정면을 봐 주세요.'; return; }
+      if (!Array.isArray(stu.descriptors)) stu.descriptors = [];
+      if (stu.descriptors.length >= 3) stu.descriptors.shift();
+      stu.descriptors.push(Array.from(det.descriptor));
+      saveAll();
+      chime();
+      st.textContent = `저장 완료! (${stu.descriptors.length}/3) 각도를 살짝 바꿔 더 찍으면 인식이 더 정확해요.`;
+      document.getElementById('regCount').textContent = `현재 등록된 얼굴 샘플: ${stu.descriptors.length} / 3`;
+    } catch (_) {
+      st.textContent = '분석 중 오류가 났어요. 다시 시도해 주세요.';
+    }
+  });
+  document.getElementById('clearFaceBtn').addEventListener('click', () => {
+    const stu = students.find(s => s.id === regStudentId);
+    if (!stu) return;
+    stu.descriptors = []; saveAll();
+    document.getElementById('regCount').textContent = '현재 등록된 얼굴 샘플: 0 / 3';
+    document.getElementById('regStatus').textContent = '기존 얼굴 샘플을 지웠어요.';
+  });
+
+  // Backup / Restore
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify({ students, settings }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `taekwon-attendance-backup-${todayKey()}.json`;
+    a.click();
+  });
+  document.getElementById('importFile').addEventListener('change', async e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (Array.isArray(data.students)) {
+        students = data.students;
+        if (data.settings) settings = Object.assign(settings, data.settings);
+        saveAll(); render();
+        alert(`수련생 ${students.length}명 복원 완료!`);
+      }
+    } catch (_) { alert('백업 파일을 읽지 못했어요.'); }
+    e.target.value = '';
+  });
+
+  document.getElementById('resetTodayBtn').addEventListener('click', () => {
+    if (!confirm('오늘 등원·하원 기록을 초기화할까요?')) return;
+    allLogs[todayKey()] = {};
+    if (settings.notifiedLate) delete settings.notifiedLate[todayKey()];
+    saveAll(); render();
+  });
+
+  // Render
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+  function render() {
+    const log = getTodayLog();
+    const sorted = [...students].sort((a,b) => (a.classTime||'').localeCompare(b.classTime||''));
+    const inCount = sorted.filter(s => !!log[s.id]?.inTime).length;
+    const lateList = sorted.map(s => ({ s, lateM: getLateMinutes(s) })).filter(x => x.lateM >= 0);
+
+    document.getElementById('stIn').textContent = inCount;
+    document.getElementById('stLate').textContent = lateList.length;
+    document.getElementById('stTotal').textContent = sorted.length;
+    const badge = document.getElementById('lateBadge');
+    badge.textContent = lateList.length;
+    badge.classList.toggle('zero', lateList.length === 0);
+
+    // Manual list
+    const mEl = document.getElementById('manualList');
+    if (!sorted.length) {
+      mEl.innerHTML = '<div class="empty">아직 등록된 수련생이 없어요.<br/>위 <b>[👦 수련생]</b> 탭에서 먼저 추가해 주세요!</div>';
+    } else {
+      mEl.innerHTML = sorted.map(s => {
+        const rec = log[s.id];
+        const hasFace = (s.descriptors || []).length > 0;
+        return `<div class="stu ${rec?.inTime ? 'in' : ''}">
+          <div class="stu-top">
+            <div>
+              <div class="stu-name">${esc(s.name)} <span class="pill ${hasFace?'ok':'warn'}">${hasFace ? '얼굴 ' + s.descriptors.length + '장' : '얼굴 미등록'}</span></div>
+              <div class="stu-meta">${esc(s.classTime)}부 · ${esc(s.note || '메모 없음')}</div>
+            </div>
+            ${rec?.inTime
+              ? `<span class="pill ok">등원 ${rec.inTime}</span>`
+              : `<button class="btn green sm" data-in="${s.id}">등원 체크</button>`}
+          </div>
+        </div>`;
+      }).join('');
+      mEl.querySelectorAll('[data-in]').forEach(b => b.onclick = () => checkIn(b.dataset.in, 'manual'));
+    }
+
+    // Late alerts list
+    const lEl = document.getElementById('lateList');
+    if (!lateList.length) {
+      lEl.innerHTML = '<div class="empty">현재 미등원으로 감지된 수련생이 없어요! 👍</div>';
+    } else {
+      lEl.innerHTML = lateList.map(({ s, lateM }) => {
+        const msg = `[태권도장] 안녕하세요. ${s.name} 수련생이 오늘 ${s.classTime}부 수업에 아직 등원하지 않았습니다. 혹시 결석이나 지각인지 확인 부탁드립니다.`;
+        return `<div class="stu late">
+          <div class="stu-top">
+            <div>
+              <div class="stu-name">⚠️ ${esc(s.name)}</div>
+              <div class="stu-meta">${esc(s.classTime)}부 · <b>${lateM}분 경과</b> · ${esc(s.phone)}</div>
+            </div>
+            <button class="btn green sm" data-in2="${s.id}">등원 처리</button>
+          </div>
+          <div class="btn-row">
+            <a class="btn red grow" href="${smsHref(s.phone, msg)}">📩 학부모 미등원 문자 보내기</a>
+            <button class="btn sm" data-copy="${esc(msg)}">복사</button>
+          </div>
+        </div>`;
+      }).join('');
+      lEl.querySelectorAll('[data-in2]').forEach(b => b.onclick = () => checkIn(b.dataset.in2, 'manual'));
+      lEl.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(b.dataset.copy));
+    }
+
+    // Checked list
+    const cEl = document.getElementById('checkedList');
+    const checked = sorted.filter(s => !!log[s.id]?.inTime);
+    if (!checked.length) {
+      cEl.innerHTML = '<div class="empty">오늘 아직 등원한 수련생이 없어요.</div>';
+    } else {
+      cEl.innerHTML = checked.map(s => {
+        const rec = log[s.id];
+        const inMsg = `[태권도장] ${s.name} 수련생이 ${rec.inTime}에 등원했습니다!`;
+        const outMsg = `[태권도장] ${s.name} 수련생이 ${rec.outTime || nowHM()}에 하원했습니다!`;
+        return `<div class="stu in">
+          <div class="stu-top">
+            <div>
+              <div class="stu-name">${esc(s.name)} <span class="pill ok">${rec.via === 'face' ? '얼굴인식' : '수동'}</span></div>
+              <div class="stu-meta">등원 ${rec.inTime}${rec.outTime ? ` · 하원 ${rec.outTime}` : ''} · ${esc(s.phone)}</div>
+            </div>
+            ${rec.outTime
+              ? `<a class="btn sm" href="${smsHref(s.phone, outMsg)}">하원 문자</a>`
+              : `<button class="btn blue sm" data-out="${s.id}">하원 체크</button>`}
+          </div>
+          <div class="btn-row">
+            <a class="btn sm grow" href="${smsHref(s.phone, inMsg)}">📩 등원 문자 다시 보내기</a>
+          </div>
+        </div>`;
+      }).join('');
+      cEl.querySelectorAll('[data-out]').forEach(b => b.onclick = () => checkOut(b.dataset.out));
+    }
+
+    // Manage list
+    const sEl = document.getElementById('stuManageList');
+    if (!sorted.length) {
+      sEl.innerHTML = '<div class="empty">위 양식에서 첫 수련생을 등록해 보세요!</div>';
+    } else {
+      sEl.innerHTML = sorted.map(s => {
+        const cnt = (s.descriptors || []).length;
+        return `<div class="stu">
+          <div class="stu-top">
+            <div>
+              <div class="stu-name">${esc(s.name)} <span class="pill ${cnt?'ok':'warn'}">얼굴 ${cnt}/3</span></div>
+              <div class="stu-meta">${esc(s.classTime)}부 · ${esc(s.phone)}${s.note ? ' · ' + esc(s.note) : ''}</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary sm grow" data-reg="${s.id}">📸 ${cnt ? '얼굴 추가·재촬영' : '얼굴 등록하기'}</button>
+            <button class="btn red sm" data-del="${s.id}">삭제</button>
+          </div>
+        </div>`;
+      }).join('');
+      sEl.querySelectorAll('[data-reg]').forEach(b => b.onclick = () => openRegModal(b.dataset.reg));
+      sEl.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+        if (!confirm('이 수련생을 삭제할까요?')) return;
+        students = students.filter(x => x.id !== b.dataset.del);
+        saveAll(); render();
+      });
+    }
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
