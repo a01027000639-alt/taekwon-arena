@@ -975,8 +975,12 @@
 <body>
 <div class="wrap">
   <header class="topbar">
-    <h1 class="brand">TK <span>ARENA</span></h1>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <h1 class="brand">TK <span>ARENA</span></h1>
+      <button type="button" class="chip-btn" id="dojangNameBtn" style="min-height:32px;padding:0 10px;font-size:12px;">+ 도장 이름 설정</button>
+    </div>
     <div class="top-actions">
+      <button type="button" class="chip-btn" id="shareGuideBtn" style="min-height:34px;padding:0 10px;font-size:12px;">공유·사용법</button>
       <button type="button" class="chip-btn active" id="voiceBtn">호령 켜짐</button>
       <button type="button" class="chip-btn active" id="soundBtn">효과음 ON</button>
     </div>
@@ -1279,6 +1283,25 @@
 
   <div class="footer-link-wrap">
     <a class="footer-link" href="prompt:TK ARENA에 기능 더 추가하고 싶어!">사범님 아이디어 더 붙이기</a>
+  </div>
+</div>
+
+<div class="sensor-modal" id="shareGuideModal" role="dialog" aria-modal="true">
+  <div class="sensor-box" style="text-align:left;gap:12px;">
+    <h3 class="sensor-team" style="margin:0;text-align:center;">🥋 다른 도장에서도 바로 쓰기</h3>
+    <div style="font-size:13px;line-height:1.6;color:#e2e8f0;background:rgba(15,23,42,0.75);border:1px solid var(--border);border-radius:12px;padding:12px;">
+      <strong>📱 폰 1대로 바로 체험 (3단계)</strong><br />
+      1. 상단 <b>+ 도장 이름 설정</b> 눌러 우리 도장 이름 입력<br />
+      2. 사파리 공유(↑) → <b>홈 화면에 추가</b> (앱처럼 실행)<br />
+      3. <b>팀 격파 · 송판 · 겨루기 · 위력</b> 바로 시작!<br />
+      <span style="color:#94a3b8;font-size:12px;">※ 기록과 도장 이름은 각 도장 기기에만 저장돼 다른 도장과 절대 섞이지 않아요.</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button type="button" class="small-act" id="copyArenaLinkBtn" style="min-height:46px;font-size:14px;">🔗 폰 단독 버전 링크 복사</button>
+      <a href="./host.html" class="chip-btn" style="display:flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none;font-size:14px;">📺 PC·빔 무선 점수판 열기</a>
+      <a href="./attendance.html" class="chip-btn" style="display:flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none;font-size:14px;">📷 얼굴인식 출석부 열기</a>
+      <button type="button" class="chip-btn" id="closeShareGuideBtn" style="min-height:42px;font-size:14px;">닫기</button>
+    </div>
   </div>
 </div>
 
@@ -2774,7 +2797,50 @@
     toast("팀 격파를 처음부터 시작해요!");
   });
 
+  // Dojang name customization (per-device localStorage) & Share/Guide modal
+  const dojangNameBtn = document.getElementById("dojangNameBtn");
+  function renderDojangName() {
+    let saved = "";
+    try { saved = (localStorage.getItem("tk_dojang_name") || "").trim(); } catch (_) {}
+    if (saved) {
+      dojangNameBtn.textContent = `🥋 ${saved} ✎`;
+      dojangNameBtn.classList.add("active");
+      document.title = `${saved} · TK ARENA`;
+    } else {
+      dojangNameBtn.textContent = "+ 도장 이름 설정";
+      dojangNameBtn.classList.remove("active");
+      document.title = "TK ARENA";
+    }
+  }
+  dojangNameBtn.addEventListener("click", () => {
+    let cur = "";
+    try { cur = (localStorage.getItem("tk_dojang_name") || "").trim(); } catch (_) {}
+    const next = prompt("우리 도장 이름을 입력하세요 (비우면 초기화)", cur);
+    if (next === null) return;
+    const trimmed = next.trim().slice(0, 18);
+    try {
+      if (trimmed) localStorage.setItem("tk_dojang_name", trimmed);
+      else localStorage.removeItem("tk_dojang_name");
+    } catch (_) {}
+    renderDojangName();
+    toast(trimmed ? `${trimmed}으로 설정했어요!` : "도장 이름을 초기화했어요");
+  });
+
+  const shareGuideModal = document.getElementById("shareGuideModal");
+  document.getElementById("shareGuideBtn").addEventListener("click", () => shareGuideModal.classList.add("open"));
+  document.getElementById("closeShareGuideBtn").addEventListener("click", () => shareGuideModal.classList.remove("open"));
+  document.getElementById("copyArenaLinkBtn").addEventListener("click", async () => {
+    const url = window.location.origin + window.location.pathname;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast("폰 단독 링크를 복사했어요! 카톡으로 보내 보세요");
+    } catch (_) {
+      prompt("아래 주소를 복사해서 다른 도장에 보내 주세요", url);
+    }
+  });
+
   // Initial render (zero localStorage writes on load)
+  renderDojangName();
   renderT3();
   renderSpar();
   renderSpdRank();

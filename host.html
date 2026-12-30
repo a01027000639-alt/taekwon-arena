@@ -181,6 +181,7 @@
   <header>
     <div class="brand">
       <h1>🥋 TK ARENA · 무선 빔</h1>
+      <button type="button" id="dojangNameBtn" style="font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,0.08);color:#fef08a;cursor:pointer;">+ 도장 이름 설정</button>
       <span class="conn-pill"><span class="dot" id="brokerDot"></span><span id="brokerText">서버 연결 중…</span></span>
     </div>
     <div class="mode-tabs">
@@ -873,6 +874,32 @@
     document.getElementById('powerBanner').textContent = '초기화 완료! 새 경기를 시작하세요.';
     renderTeams(); renderSpeedRank(); renderSoloRank(); renderTimingRank();
   });
+  // Dojang name customization (per-device localStorage)
+  const dojangNameBtn = document.getElementById('dojangNameBtn');
+  function renderDojangName() {
+    let saved = '';
+    try { saved = (localStorage.getItem('tk_dojang_name') || '').trim(); } catch (_) {}
+    if (saved) {
+      dojangNameBtn.textContent = `🥋 ${saved} ✎`;
+      document.title = `${saved} · TK ARENA`;
+    } else {
+      dojangNameBtn.textContent = '+ 도장 이름 설정';
+      document.title = 'TK ARENA · PC/빔 전체 무선 점수판';
+    }
+  }
+  dojangNameBtn.addEventListener('click', () => {
+    let cur = '';
+    try { cur = (localStorage.getItem('tk_dojang_name') || '').trim(); } catch (_) {}
+    const next = prompt('우리 도장 이름을 입력하세요 (비우면 초기화)', cur);
+    if (next === null) return;
+    const trimmed = next.trim().slice(0, 18);
+    try {
+      if (trimmed) localStorage.setItem('tk_dojang_name', trimmed);
+      else localStorage.removeItem('tk_dojang_name');
+    } catch (_) {}
+    renderDojangName();
+  });
+  renderDojangName();
 })();
 </script>
 </body>
