@@ -2401,6 +2401,20 @@
     if (t3EventCheckTimer) { clearTimeout(t3EventCheckTimer); t3EventCheckTimer = null; }
   }
 
+  function randomPower2000() {
+    const r = Math.random();
+    if (r < 0.15) return 180 + Math.floor(Math.random() * 420);     // 180~599
+    if (r < 0.50) return 600 + Math.floor(Math.random() * 500);     // 600~1099
+    if (r < 0.82) return 1100 + Math.floor(Math.random() * 500);    // 1100~1599
+    return 1600 + Math.floor(Math.random() * 401);                  // 1600~2000
+  }
+  function powerTier(score) {
+    if (score >= 1600) return "전설의 일격!!";
+    if (score >= 1100) return "폭발 격파!";
+    if (score >= 600) return "강한 타격!";
+    return "기본 타격";
+  }
+
   function recordT3Impact(teamId, powerScore) {
     stopT3Sensor();
     const team = T3_TEAMS.find(t => t.id === teamId);
@@ -2413,8 +2427,8 @@
     spawnSplinters();
     vibe([40, 30, 60]);
     sensorScoreBig.textContent = t3Hide ? "???" : `${powerScore}`;
-    sensorMeterFill.style.width = `${Math.min(100, Math.round((powerScore / 999) * 100))}%`;
-    sensorState.textContent = t3Hide ? `${team.num}번 ${team.name} 격파 완료! (점수 숨김)` : `${team.num}번 ${team.name} · ${powerScore}점!`;
+    sensorMeterFill.style.width = `${Math.min(100, Math.round((powerScore / 2000) * 100))}%`;
+    sensorState.textContent = t3Hide ? `${team.num}번 ${team.name} 격파 완료! (점수 숨김)` : `${team.num}번 ${team.name} · ${powerScore}점 (${powerTier(powerScore)})`;
     renderT3(teamId);
 
     if (t3RelayMode && t3RelayIdx < T3_TEAMS.length - 1) {
@@ -2490,7 +2504,7 @@
       if (mag > 5.5 && !t3SpikeTimer) {
         sensorState.textContent = "충격 감지! 최대 힘 측정 중…";
         t3SpikeTimer = setTimeout(() => {
-          const pts = Math.max(150, Math.min(999, Math.round(150 + t3PeakAcc * 28)));
+          const pts = Math.max(150, Math.min(2000, Math.round(150 + t3PeakAcc * 58)));
           recordT3Impact(teamId, pts);
         }, 250);
       }
@@ -2569,8 +2583,9 @@
             <span class="t3-score-val">${showVal ? st.round : (st.done > 0 ? "???" : "0")}</span>
           </div>
           <button type="button" class="t3-sensor-btn" data-t3sensor="${team.id}">센서로 치기</button>
-          <div class="t3-mini-row">
-            <button type="button" class="t3-btn" data-t3plus="${team.id}" data-amt="100">+100점</button>
+          <div class="t3-mini-row" style="grid-template-columns:repeat(3,1fr);">
+            <button type="button" class="t3-btn" data-t3plus="${team.id}" data-amt="100">+100</button>
+            <button type="button" class="t3-btn" data-t3plus="${team.id}" data-amt="300">+300</button>
             <button type="button" class="t3-btn" data-t3rand="${team.id}">랜덤</button>
           </div>
         </div>
@@ -2630,7 +2645,7 @@
       btn.addEventListener("click", () => {
         const id = btn.dataset.t3rand;
         const st = ensureT3State(id);
-        const pts = 240 + Math.floor(Math.random() * 680);
+        const pts = randomPower2000();
         st.round += pts;
         st.done = Math.min(3, st.done + 1);
         t3Revealed = false;
@@ -2687,7 +2702,7 @@
 
   document.getElementById("sensorTapTestBtn").addEventListener("click", () => {
     if (!t3ActiveId) return;
-    const pts = 280 + Math.floor(Math.random() * 680);
+    const pts = randomPower2000();
     recordT3Impact(t3ActiveId, pts);
   });
 

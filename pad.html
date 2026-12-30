@@ -270,7 +270,7 @@
       if (mag > peak) peak = mag;
       if (!peakTimer) {
         peakTimer = setTimeout(() => {
-          const score = Math.max(150, Math.min(999, Math.round(150 + peak * 28)));
+          const score = Math.max(150, Math.min(2000, Math.round(150 + peak * 58)));
           peak = 0; peakTimer = null;
           cooldownUntil = Date.now() + 900;
           triggerHit(score, false);
@@ -307,7 +307,12 @@
       timingGo = false;
       triggerHit(0, true);
     } else {
-      triggerHit(Math.floor(420 + Math.random() * 520), false);
+      const r = Math.random();
+      const s = r < 0.15 ? 180 + Math.floor(Math.random() * 420)
+        : r < 0.50 ? 600 + Math.floor(Math.random() * 500)
+        : r < 0.82 ? 1100 + Math.floor(Math.random() * 500)
+        : 1600 + Math.floor(Math.random() * 401);
+      triggerHit(s, false);
     }
   });
 })();
