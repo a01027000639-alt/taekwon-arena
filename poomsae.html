@@ -542,7 +542,7 @@
   // Accurate Taegeuk 1~8 steps (dir key, stance, technique, tip, kiai?)
   const POOMSAE = [
     {
-      id: 1, name: '태극 1장', badge: '흰·노랑', symbol: '건(☰) 하늘', meaning: '만물의 시작',
+      id: 1, name: '태극 1장', symbol: '건(☰) 하늘', meaning: '만물의 시작',
       steps: [
         ['L1','왼앞서기','아래막기','첫 시작은 왼쪽!'],
         ['L1','오른앞서기','몸통지르기','한 걸음 더 나가 지르기'],
@@ -565,7 +565,7 @@
       ]
     },
     {
-      id: 2, name: '태극 2장', badge: '노랑·초록', symbol: '태(☱) 연못', meaning: '외유내강',
+      id: 2, name: '태극 2장', symbol: '태(☱) 연못', meaning: '외유내강',
       steps: [
         ['L1','왼앞서기','아래막기','왼쪽 아래막기로 출발'],
         ['L1','오른앞굽이','몸통지르기','2장은 나갈 때 앞굽이!'],
@@ -588,7 +588,7 @@
       ]
     },
     {
-      id: 3, name: '태극 3장', badge: '초록띠', symbol: '이(☲) 불', meaning: '열정과 활기',
+      id: 3, name: '태극 3장', symbol: '이(☲) 불', meaning: '열정과 활기',
       steps: [
         ['L1','왼앞서기','아래막기','왼쪽 아래막기'],
         ['L1','오른앞차기','두번지르기','앞차고 두 번 지르기!'],
@@ -613,7 +613,7 @@
       ]
     },
     {
-      id: 4, name: '태극 4장', badge: '초·파랑', symbol: '진(☳) 우레', meaning: '위엄과 힘',
+      id: 4, name: '태극 4장', symbol: '진(☳) 우레', meaning: '위엄과 힘',
       steps: [
         ['L1','오른뒷굽이','손날막기','두손날 막기!'],
         ['L1','오른앞굽이','편손끝 세워찌르기','손끝 세워 찌르기'],
@@ -638,7 +638,7 @@
       ]
     },
     {
-      id: 5, name: '태극 5장', badge: '파란띠', symbol: '손(☴) 바람', meaning: '강약 조절',
+      id: 5, name: '태극 5장', symbol: '손(☴) 바람', meaning: '강약 조절',
       steps: [
         ['L1','왼앞굽이','아래막기','왼쪽 아래막기'],
         ['L1','왼서기','메주먹 내려치기','발 당기며 쿵!'],
@@ -663,7 +663,7 @@
       ]
     },
     {
-      id: 6, name: '태극 6장', badge: '파·빨강', symbol: '감(☵) 물', meaning: '자연스런 흐름',
+      id: 6, name: '태극 6장', symbol: '감(☵) 물', meaning: '자연스런 흐름',
       steps: [
         ['L1','왼앞굽이','아래막기','왼쪽 아래막기'],
         ['L1','오른앞차기','바깥막기','차고 바깥막기'],
@@ -687,7 +687,7 @@
       ]
     },
     {
-      id: 7, name: '태극 7장', badge: '빨간띠', symbol: '간(☶) 산', meaning: '묵직한 무게',
+      id: 7, name: '태극 7장', symbol: '간(☶) 산', meaning: '묵직한 무게',
       steps: [
         ['L1','오른범서기','바탕손 안막기','호랑이 범서기!'],
         ['L1','오른앞차기','몸통안막기','차고 범서기'],
@@ -717,7 +717,7 @@
       ]
     },
     {
-      id: 8, name: '태극 8장', badge: '빨·검정', symbol: '곤(☷) 땅', meaning: '성숙과 완성',
+      id: 8, name: '태극 8장', symbol: '곤(☷) 땅', meaning: '성숙과 완성',
       steps: [
         ['L1','오른뒷굽이','거들어막기','거들어막기 출발!'],
         ['L1','왼앞굽이','몸통지르기','앞굽이 지르기'],
@@ -1168,7 +1168,7 @@
       btn.className = 'ch-btn' + (p.id === curCh.id ? ' active' : '');
       btn.innerHTML = `
         <div class="ch-title">${p.name}</div>
-        <div class="ch-sub">${p.badge} · ${p.steps.length}품</div>
+        <div class="ch-sub">${p.steps.length}품</div>
         <div class="ch-stars">${'⭐'.repeat(st)}${'☆'.repeat(3 - st)}</div>`;
       btn.onclick = () => {
         stopAuto();
