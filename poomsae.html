@@ -357,7 +357,7 @@
 
   <div class="sound-bar">
     <div>
-      <div id="soundStatus">🔊 아래 <b>[소리 테스트]</b>를 누르면 아이폰 무음 모드에서도 소리가 나도록 켜요!</div>
+      <div id="soundStatus">🔊 아래 <b>[소리 테스트]</b>를 누르면 사범님 목소리가 나와요!</div>
       <div class="sound-diag" id="soundDiag">소리 상태: 대기 중</div>
     </div>
     <button class="btn btn-sky btn-sm" id="btnTestSound">🔊 소리 테스트</button>
@@ -827,6 +827,43 @@
     return { title, tip, icon, anim };
   }
 
+  // ====== 동작 → 사범님 음성 MP3 매핑 ======
+  const VOICE_CLIPS = ['intro','kiai','finish','stamp','left_low','right_low','back_low','low_block','low_punch','punch','double_punch','high_block','mid_block','front_kick_punch','front_kick_double','side_kick','round_kick','jump_kick','knee','knife','elbow','hammer','spread','scissor','santul','ready','target','turn'];
+  function getVoiceKey(dirKey, stance, tech) {
+    const t = tech || '', st = stance || '';
+    if (t.includes('두발당성') || st.includes('두발당성') || t.includes('뛰어앞차기') || st.includes('뛰어앞차기')) return 'jump_kick';
+    if (t.includes('돌려차기') || st.includes('돌려차기')) return 'round_kick';
+    if (t.includes('옆차기') || st.includes('옆차기')) return 'side_kick';
+    if (t.includes('무릎')) return 'knee';
+    const isFrontKick = st.includes('앞차기') || t.includes('차고') || (t.includes('앞차기') && !t.includes('두발'));
+    if (isFrontKick) {
+      if (t.includes('두번지르기')) return 'front_kick_double';
+      return 'front_kick_punch';
+    }
+    if (t.includes('헤쳐')) return 'spread';
+    if (t.includes('가위')) return 'scissor';
+    if (t.includes('산틀')) return 'santul';
+    if (t.includes('전환')) return 'turn';
+    if (t.includes('보주먹')) return 'ready';
+    if (t.includes('손날') || t.includes('목치기') || t.includes('제비품') || t.includes('편손끝') || t.includes('찌르기')) return 'knife';
+    if (t.includes('팔굽')) return 'elbow';
+    if (t.includes('메주먹')) return 'hammer';
+    if (t.includes('표적')) return 'target';
+    if (t.includes('얼굴막기') || t.includes('얼굴 바깥')) return 'high_block';
+    if (t.includes('아래막') && t.includes('지르기')) return 'low_punch';
+    if (t.includes('두번지르기')) return 'double_punch';
+    if (t.includes('아래막') || t.includes('엇걸어')) {
+      if (t.includes('안막')) return 'mid_block';
+      if (dirKey === 'L1' || dirKey === 'L2' || dirKey === 'L3') return 'left_low';
+      if (dirKey === 'R1' || dirKey === 'R2' || dirKey === 'R3') return 'right_low';
+      if (dirKey === 'BK') return 'back_low';
+      return 'low_block';
+    }
+    if (t.includes('안막') || t.includes('몸통막기') || t.includes('바깥막기') || t.includes('거들어') || t.includes('바탕손') || t.includes('옆막기')) return 'mid_block';
+    if (t.includes('지르기')) return 'punch';
+    return 'punch';
+  }
+
   // Mascot selection
   let curMascot = localStorage.getItem(MASCOT_KEY) || 'team-tiger.png';
   function applyMascot(src, name) {
@@ -926,7 +963,7 @@
     const hasTTS = 'speechSynthesis' in window;
     const vCount = hasTTS ? (window.speechSynthesis.getVoices() || []).filter(v => (v.lang || '').toLowerCase().startsWith('ko')).length : 0;
     const sess = (navigator.audioSession && navigator.audioSession.type) || '기본';
-    diag.textContent = `오디오: ${acState} · 채널: ${sess} · 한국어음성: ${vCount}개`;
+    diag.textContent = `오디오: ${acState} · 채널: ${sess} · 사범님 음성: MP3 ${VOICE_CLIPS.length}개`;
   }
 
   function unlockAudio() {
@@ -954,44 +991,57 @@
     } catch (e) {}
   }
 
-  let speakTimer = null;
-  function speak(text, isKiai = false) {
+  // ====== 실제 한국어 사범님 음성(MP3) 재생 ======
+  let voiceAudio = null;
+  function getVoiceEl() {
+    if (!voiceAudio) {
+      voiceAudio = new Audio();
+      voiceAudio.setAttribute('playsinline', '');
+      voiceAudio.setAttribute('webkit-playsinline', '');
+      voiceAudio.preload = 'auto';
+    }
+    return voiceAudio;
+  }
+  function stopVoice() {
+    if (!voiceAudio) return;
+    try {
+      voiceAudio.onended = null;
+      voiceAudio.onerror = null;
+      voiceAudio.pause();
+      voiceAudio.currentTime = 0;
+    } catch (e) {}
+  }
+  function playVoiceClip(key, isKiai = false) {
     unlockAudio();
     if (!voiceOn) return;
-    if (isKiai) {
-      tone(523, 0.1, 'sawtooth', 0.25);
-      setTimeout(() => tone(784, 0.24, 'triangle', 0.3), 90);
-    } else {
-      tone(587, 0.08, 'triangle', 0.22);
-    }
-    if (!('speechSynthesis' in window)) return;
     try {
-      if (speakTimer) clearTimeout(speakTimer);
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.resume();
-      speakTimer = setTimeout(() => {
-        try {
-          const u = new SpeechSynthesisUtterance(text);
-          u.lang = 'ko-KR';
-          if (!koVoice) koVoice = findKoreanVoice();
-          if (koVoice) u.voice = koVoice;
-          u.rate = speed * 0.98;
-          u.pitch = isKiai ? 1.15 : 1.05;
-          u.volume = 1.0;
-          window.speechSynthesis.speak(u);
-          updateDiag();
-        } catch (e) {}
-      }, 70);
+      const a = getVoiceEl();
+      a.onended = null;
+      a.onerror = null;
+      a.pause();
+      a.src = `audio/${key}.mp3`;
+      a.playbackRate = Math.min(2, Math.max(0.5, speed));
+      if (isKiai) {
+        a.onended = () => {
+          try {
+            a.onended = null;
+            a.src = 'audio/kiai.mp3';
+            a.playbackRate = 1;
+            const p2 = a.play();
+            if (p2 && p2.catch) p2.catch(() => {});
+          } catch (e) {}
+        };
+      }
+      const p = a.play();
+      if (p && p.catch) p.catch(() => {});
+      updateDiag();
     } catch (e) {}
   }
 
   document.getElementById('btnTestSound').onclick = () => {
     unlockAudio();
-    tone(523, 0.12, 'triangle', 0.42);
-    setTimeout(() => tone(659, 0.12, 'triangle', 0.42), 120);
-    setTimeout(() => tone(784, 0.22, 'triangle', 0.45), 240);
-    document.getElementById('soundStatus').innerHTML = '✅ <b>소리 테스트 실행됨!</b> 그래도 안 들리면 <b>사파리(Safari)</b>에서 열고 미디어 볼륨을 올려 주세요.';
-    speak('태권도 품새 준비! 하나, 둘, 야압!', true);
+    playVoiceClip('intro', false);
+    document.getElementById('soundStatus').innerHTML = '✅ 사범님 목소리가 들리나요? 이제 동작을 누르면 설명해 줘요!';
     updateDiag();
   };
   document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
@@ -1125,10 +1175,7 @@
     });
 
     if (shouldSpeak) {
-      const spoken = easyVoice
-        ? `${stepIdx + 1}번, ${dm.shortDir}! ${easy.title}${isKiai ? '! 기합 야압!' : ''}`
-        : `${stepIdx + 1}번, ${s[1]}, ${s[2]}${isKiai ? '! 기합 야압!' : ''}`;
-      speak(spoken, isKiai);
+      playVoiceClip(getVoiceKey(s[0], s[1], s[2]), isKiai);
     }
   }
 
@@ -1151,7 +1198,7 @@
     const interval = Math.round(3000 / speed);
     autoTimer = setInterval(() => {
       if (stepIdx < curCh.steps.length - 1) { stepIdx++; renderLearn(true); }
-      else { stopAuto(); tone(784, 0.25); burst(); speak(`${curCh.name} 완주! 정말 멋져요!`, false); }
+      else { stopAuto(); burst(); playVoiceClip('finish', false); }
     }, interval);
   };
   document.getElementById('speedGroup').querySelectorAll('button').forEach(b => {
@@ -1168,11 +1215,11 @@
   document.getElementById('btnVoiceToggle').onclick = (e) => {
     voiceOn = !voiceOn;
     e.currentTarget.textContent = voiceOn ? '🎙 음성 ON' : '🔇 음성 OFF';
-    if (!voiceOn) window.speechSynthesis?.cancel();
+    if (!voiceOn) stopVoice();
   };
   document.getElementById('btnStamp').onclick = () => {
     addStars(curCh.id, Math.max(1, progress[curCh.id] || 1));
-    tone(880, 0.22); burst(); speak(`${curCh.name} 별 도장 쾅!`, false);
+    burst(); playVoiceClip('stamp', false);
   };
 
   // QUIZ MODE
