@@ -1,0 +1,1985 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>TK ARENA · 3D 품새 캐릭터</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-2: #26334a;
+    --line: rgba(255,255,255,0.1);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --gold: #facc15;
+    --sky: #38bdf8;
+    --green: #22c55e;
+    --red: #f43f5e;
+    --blue: #2f7df6;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 840px; margin: 0 auto; padding: 14px 16px 68px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 900; font-size: 18px; }
+  .badge {
+    background: linear-gradient(135deg, #facc15, #f97316); color: #090d1a;
+    font-size: 11px; font-weight: 900; padding: 4px 10px; border-radius: 999px;
+  }
+  .link-pill {
+    font-size: 12px; color: #cbd5e1; background: var(--card); text-decoration: none;
+    border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px; font-weight: 800;
+  }
+
+  /* Chapter selector */
+  .chapters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  @media (max-width: 520px) { .chapters { gap: 6px; } .ch-title { font-size: 13px; } .ch-sub { font-size: 10px; } }
+  .ch-btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--text);
+    border-radius: 14px; padding: 8px 4px; cursor: pointer; text-align: center;
+  }
+  .ch-btn.active {
+    background: linear-gradient(135deg, rgba(250,204,21,0.22), rgba(249,115,22,0.18));
+    border-color: var(--gold); box-shadow: 0 0 18px rgba(250,204,21,0.2);
+  }
+  .ch-title { font-weight: 900; font-size: 15px; }
+  .ch-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .panel {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 20px; padding: 14px; margin-bottom: 14px;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.28);
+  }
+  .info-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .info-title { font-weight: 900; font-size: 20px; }
+  .info-meta { font-size: 12px; color: #fde047; font-weight: 700; }
+  .belt-pill {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 900;
+    padding: 5px 11px; border-radius: 999px; background: #0b1220; border: 1px solid var(--line);
+  }
+  .belt-dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.45); display: inline-block; background: #e5e7eb; }
+
+  /* 3D stage */
+  .stage {
+    position: relative; width: 100%; height: clamp(340px, 58vh, 540px);
+    border-radius: 18px; overflow: hidden;
+    background: linear-gradient(180deg, #86c1f0 0%, #c3e3ff 42%, #f1dcb4 100%);
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  .ov { position: absolute; z-index: 2; pointer-events: none; }
+  .step-badge {
+    left: 10px; top: 10px; background: rgba(15,23,42,0.8); color: #fff;
+    font-weight: 900; font-size: 13px; padding: 5px 11px; border-radius: 999px;
+  }
+  .kiai-badge {
+    right: 10px; top: 10px; background: linear-gradient(135deg, #f43f5e, #f97316); color: #fff;
+    font-weight: 900; font-size: 13px; padding: 6px 12px; border-radius: 999px;
+    box-shadow: 0 0 16px rgba(244,63,94,0.6); animation: kiaiPulse 0.55s infinite alternate;
+  }
+  @keyframes kiaiPulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+  .legend {
+    left: 10px; top: 44px; display: flex; gap: 5px; font-size: 11px; font-weight: 900;
+  }
+  .lg { padding: 3px 8px; border-radius: 999px; color: #fff; }
+  .lg.blue { background: rgba(47,125,246,0.92); }
+  .lg.red { background: rgba(239,68,68,0.92); }
+  .dir { font-size: 11px; font-weight: 900; padding: 3px 9px; border-radius: 999px; background: rgba(15,23,42,0.62); color: #fff; transform: translate(-50%, -50%); white-space: nowrap; left: 50%; top: 50%; }
+  .kid-hint {
+    left: 50%; bottom: 10px; transform: translateX(-50%);
+    width: max-content; max-width: 94%; text-align: center;
+    background: rgba(15,23,42,0.88); color: #fff; font-weight: 900;
+    font-size: clamp(14px, 3.9vw, 20px); padding: 9px 15px; border-radius: 16px;
+    border: 2px solid rgba(250,204,21,0.75); line-height: 1.3;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+  }
+  .loading {
+    inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+    background: rgba(15,23,42,0.6); color: #fff; font-weight: 800; font-size: 14px; z-index: 6; line-height: 1.6;
+  }
+  .hidden { display: none !important; }
+
+  /* View buttons */
+  .view-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .vbtn {
+    flex: 1 1 40%; border: 1px solid var(--line); background: var(--card-2); color: #cbd5e1;
+    border-radius: 12px; padding: 9px 8px; font-weight: 800; font-size: 12px; cursor: pointer; white-space: nowrap;
+  }
+  .vbtn.active { background: var(--sky); color: #081224; border-color: var(--sky); }
+  .color-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+  .hint-text { font-size: 11px; color: var(--muted); font-weight: 700; }
+
+  /* Buttons */
+  .btn {
+    border: 1px solid var(--line); background: var(--card-2); color: var(--text);
+    padding: 10px 13px; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer;
+  }
+  .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 10px; }
+  .btn-gold { background: linear-gradient(135deg, #facc15, #f59e0b); color: #111827; border-color: transparent; }
+  .btn-sky { background: #38bdf8; color: #081224; border-color: transparent; }
+  .btn-color-on { background: #2563eb; color: #fff; border-color: #60a5fa; }
+  .ctrl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .ctrl-row .btn { flex: 1 1 auto; text-align: center; }
+  .ctrl-row.second .btn { flex: 0 1 auto; }
+  .lbl { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .speed-group { display: inline-flex; gap: 4px; }
+  .speed-btn {
+    border: 1px solid var(--line); background: #0b1220; color: var(--muted);
+    padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .speed-btn.active { background: var(--sky); color: #081224; border-color: var(--sky); }
+  .sound-diag { font-size: 11px; color: #93c5fd; margin-top: 8px; }
+
+  /* Action detail card */
+  .action-card { margin-top: 14px; background: #0b1220; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+  .dir-chip { display: inline-block; font-size: 12px; font-weight: 800; color: #081224; background: var(--sky); padding: 3px 10px; border-radius: 999px; }
+  .easy-title { font-size: 19px; font-weight: 900; margin-top: 8px; }
+  .easy-desc { font-size: 13px; color: #cbd5e1; margin-top: 4px; line-height: 1.45; }
+  .formal-box { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .formal-pill { font-size: 12px; color: #cbd5e1; background: #1e293b; border: 1px solid var(--line); padding: 4px 10px; border-radius: 999px; }
+  .formal-pill b { color: #fde047; }
+
+  /* Step dots */
+  .dots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .dot {
+    width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line);
+    background: #0b1220; color: #cbd5e1; font-weight: 800; font-size: 12px; cursor: pointer;
+  }
+  .dot.done { background: rgba(34,197,94,0.25); color: #bbf7d0; }
+  .dot.current { background: var(--gold); color: #111827; border-color: var(--gold); }
+  .dot.is-kiai { box-shadow: inset 0 0 0 2px #f43f5e; }
+
+  .foot-note { font-size: 11px; color: var(--muted); text-align: center; line-height: 1.6; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <span class="badge">TK ARENA</span>
+      <span>🧍 3D 품새 캐릭터</span>
+    </div>
+    <a class="link-pill" href="poomsae.html">📖 2D로 보기</a>
+  </header>
+
+  <div class="chapters" id="chapters"></div>
+
+  <section class="panel">
+    <div class="info-bar">
+      <div>
+        <div class="info-title" id="learnTitle">태극 1장</div>
+        <div class="info-meta" id="learnMeta">건(☰) 하늘 · 18품 · 만물의 시작</div>
+      </div>
+      <span class="belt-pill"><span class="belt-dot" id="beltDot"></span><span id="beltName">흰띠</span></span>
+    </div>
+
+    <!-- 3D Stage -->
+    <div class="stage" id="stage">
+      <canvas id="c3d"></canvas>
+      <div class="ov step-badge" id="stepNum">1 / 18</div>
+      <div class="ov kiai-badge hidden" id="kiaiBadge">기합! 야압!</div>
+      <div class="ov legend" id="legend"><span class="lg blue">🔵 왼발</span><span class="lg red">🔴 오른발</span></div>
+      <div class="ov dir" id="dirFront">앞쪽 (심사석)</div>
+      <div class="ov dir" id="dirBack">뒤쪽 (시작)</div>
+      <div class="ov dir" id="dirLeft">왼쪽</div>
+      <div class="ov dir" id="dirRight">오른쪽</div>
+      <div class="ov kid-hint" id="kidHint">🔵 파란발(왼발) 크게 앞으로! 앞굽이!</div>
+      <div class="ov loading" id="loading">🧍 3D 캐릭터 준비 중…</div>
+    </div>
+
+    <div class="view-row" id="viewRow">
+      <button class="vbtn active" data-view="follow">🔄 뒤에서 따라하기</button>
+      <button class="vbtn" data-view="front">👀 앞에서 보기</button>
+      <button class="vbtn" data-view="side">📐 옆에서 보기</button>
+      <button class="vbtn" data-view="top">🗺 위에서 보기</button>
+    </div>
+    <div class="color-row">
+      <button class="btn btn-sm btn-color-on" id="btnColorMode">🔵🔴 색깔 발바닥 ON</button>
+      <span class="hint-text">화면을 드래그하면 360° 돌려 볼 수 있어요 (두 손가락·휠로 확대)</span>
+    </div>
+
+    <div class="ctrl-row">
+      <button class="btn" id="btnPrevStep">← 이전</button>
+      <button class="btn btn-gold" id="btnAutoPlay">▶ 자동 재생</button>
+      <button class="btn" id="btnReplay">🔁 동작 다시</button>
+      <button class="btn btn-sky" id="btnNextStep">다음 →</button>
+    </div>
+    <div class="ctrl-row second">
+      <span class="lbl">속도</span>
+      <div class="speed-group" id="speedGroup">
+        <button class="speed-btn" data-spd="0.6">0.6x 천천히</button>
+        <button class="speed-btn active" data-spd="1.0">1.0x 보통</button>
+      </div>
+      <button class="btn btn-sm" id="btnEasyVoice">😊 쉬운 말</button>
+      <button class="btn btn-sm" id="btnSpeakNow">🔊 다시 듣기</button>
+      <button class="btn btn-sm" id="btnVoiceToggle">🎙 음성 ON</button>
+    </div>
+    <div class="sound-diag" id="soundDiag">소리 상태: 대기 중</div>
+
+    <div class="action-card">
+      <div class="dir-chip" id="stepDirChip">⬅️ 왼쪽(아래줄)으로 이동</div>
+      <div class="easy-title" id="easyTitle">🛡️ 아래로 쓱~ 막기!</div>
+      <div class="easy-desc" id="easyDesc">첫 시작은 왼쪽!</div>
+      <div class="formal-box">
+        <span class="formal-pill">서기 <b id="formalStance">왼앞서기</b></span>
+        <span class="formal-pill">정식 <b id="formalMove">아래막기</b></span>
+        <span class="formal-pill" id="mapTip">팁: 첫 시작은 왼쪽!</span>
+      </div>
+    </div>
+
+    <div class="dots" id="stepDots"></div>
+  </section>
+
+  <div class="foot-note">
+    품새 동작 수·명칭은 국기원 태극 1~8장(18·18·20·20·20·19·25·27품)을 바탕으로 아이들도 쉽게 따라 할 수 있게 정리했습니다.<br>
+    🔵 파란 발 = 왼발 · 🔴 빨간 발 = 오른발 · 화면을 돌려서 어느 각도에서든 확인해 보세요!
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  window.__psErrors = [];
+  window.addEventListener('error', function (e) { window.__psErrors.push(String((e && e.message) || e) + ' @' + ((e && e.lineno) || '')); });
+  (function () {
+    var orig = console.error;
+    console.error = function () { try { window.__psErrors.push(Array.prototype.slice.call(arguments).join(' ')); } catch (e) {} orig.apply(console, arguments); };
+  })();
+
+  // =====================================================================
+  // 1. 품새 데이터 (poomsae.html 과 동일한 태극 1~8장 167개 동작)
+  // =====================================================================
+  const DIR_META = {
+    L1: { arrow: '⬅️', dir: '왼쪽(아래줄)으로 이동', shortDir: '왼쪽', face: -1 },
+    R1: { arrow: '➡️', dir: '오른쪽(아래줄)으로 이동', shortDir: '오른쪽', face: 1 },
+    F1: { arrow: '⬆️', dir: '앞쪽(가운데)으로 전진', shortDir: '앞으로', face: 1 },
+    L2: { arrow: '⬅️', dir: '왼쪽(가운데줄)으로 이동', shortDir: '왼쪽', face: -1 },
+    R2: { arrow: '➡️', dir: '오른쪽(가운데줄)으로 이동', shortDir: '오른쪽', face: 1 },
+    F2: { arrow: '⬆️', dir: '앞쪽(위쪽)으로 전진', shortDir: '앞으로', face: 1 },
+    L3: { arrow: '⬅️', dir: '왼쪽(맨 위줄)으로 이동', shortDir: '왼쪽', face: -1 },
+    R3: { arrow: '➡️', dir: '오른쪽(맨 위줄)으로 이동', shortDir: '오른쪽', face: 1 },
+    BK: { arrow: '⬇️', dir: '뒤로 돌아 아래로 내려오기', shortDir: '뒤로', face: 1 },
+  };
+
+  // Accurate Taegeuk 1~8 steps (dir key, stance, technique, tip, kiai?)
+  const POOMSAE = [
+    {
+      id: 1, name: '태극 1장', badge: '흰·노랑', symbol: '건(☰) 하늘', meaning: '만물의 시작',
+      steps: [
+        ['L1','왼앞서기','아래막기','첫 시작은 왼쪽!'],
+        ['L1','오른앞서기','몸통지르기','한 걸음 더 나가 지르기'],
+        ['R1','오른앞서기','아래막기','뒤로 180° 돌아 오른쪽!'],
+        ['R1','왼앞서기','몸통지르기','나가며 반대손 지르기'],
+        ['F1','왼앞굽이','아래막기·바로지르기','앞으로 크게 + 연속 지르기'],
+        ['L2','오른앞서기','몸통안막기','왼쪽 돌며 안으로 막기'],
+        ['L2','왼앞서기','몸통바로지르기','바로 반대손 지르기'],
+        ['R2','왼앞서기','몸통안막기','오른쪽 돌며 안막기'],
+        ['R2','오른앞서기','몸통바로지르기','바로 반대손 지르기'],
+        ['F2','오른앞굽이','아래막기·바로지르기','가운데 앞굽이 + 지르기'],
+        ['L3','왼앞서기','얼굴막기','맨 위 왼쪽! 머리 위 막기'],
+        ['L3','오른앞차기','차고 몸통지르기','앞차고 내려서 지르기'],
+        ['R3','오른앞서기','얼굴막기','맨 위 오른쪽 얼굴막기'],
+        ['R3','왼앞차기','차고 몸통지르기','앞차고 내려서 지르기'],
+        ['BK','왼앞굽이','아래막기','뒤로 돌아 내려오며 아래막기'],
+        ['BK','오른앞굽이','몸통지르기','한 발 더 힘차게 지르기'],
+        ['BK','왼앞굽이','아래막기','마무리 전 아래막기'],
+        ['BK','오른앞굽이','몸통지르기','기합! 크게 야압!', true],
+      ]
+    },
+    {
+      id: 2, name: '태극 2장', badge: '노랑·초록', symbol: '태(☱) 연못', meaning: '외유내강',
+      steps: [
+        ['L1','왼앞서기','아래막기','왼쪽 아래막기로 출발'],
+        ['L1','오른앞굽이','몸통지르기','2장은 나갈 때 앞굽이!'],
+        ['R1','오른앞서기','아래막기','오른쪽 아래막기'],
+        ['R1','왼앞굽이','몸통지르기','앞굽이 깊게 지르기'],
+        ['F1','왼앞서기','몸통안막기','앞으로 나가며 왼 안막기'],
+        ['F1','오른앞서기','몸통안막기','한 걸음 더 오른 안막기'],
+        ['L2','왼앞서기','아래막기','왼쪽 아래막기'],
+        ['L2','오른앞차기','차고 얼굴지르기','차고 높은 얼굴 지르기!'],
+        ['R2','오른앞서기','아래막기','오른쪽 아래막기'],
+        ['R2','왼앞차기','차고 얼굴지르기','차고 얼굴 지르기!'],
+        ['F2','왼앞서기','얼굴막기','앞으로 왼 얼굴막기'],
+        ['F2','오른앞서기','얼굴막기','앞으로 오른 얼굴막기'],
+        ['L3','왼앞서기','몸통안막기','왼쪽 돌며 안막기'],
+        ['R3','오른앞서기','몸통안막기','오른쪽 돌며 안막기'],
+        ['BK','왼앞서기','아래막기','뒤로 돌아 아래막기'],
+        ['BK','오른앞차기','차고 몸통지르기','차고 지르기 1'],
+        ['BK','왼앞차기','차고 몸통지르기','차고 지르기 2'],
+        ['BK','오른앞차기','차고 몸통지르기','기합! 마지막 야압!', true],
+      ]
+    },
+    {
+      id: 3, name: '태극 3장', badge: '초록띠', symbol: '이(☲) 불', meaning: '열정과 활기',
+      steps: [
+        ['L1','왼앞서기','아래막기','왼쪽 아래막기'],
+        ['L1','오른앞차기','두번지르기','앞차고 두 번 지르기!'],
+        ['R1','오른앞서기','아래막기','오른쪽 아래막기'],
+        ['R1','왼앞차기','두번지르기','앞차고 두 번 지르기!'],
+        ['F1','왼앞서기','한손날 목치기','앞으로 왼 목치기'],
+        ['F1','오른앞서기','한손날 목치기','앞으로 오른 목치기'],
+        ['L2','왼뒷굽이','한손날 몸통막기','3장 핵심! 뒷굽이 손날'],
+        ['L2','왼앞굽이','몸통바로지르기','앞굽이로 옮기며 지르기'],
+        ['R2','오른뒷굽이','한손날 몸통막기','오른쪽 뒷굽이 손날'],
+        ['R2','오른앞굽이','몸통바로지르기','바로지르기!'],
+        ['F2','왼앞서기','몸통안막기','가운데 왼 안막기'],
+        ['F2','오른앞서기','몸통안막기','가운데 오른 안막기'],
+        ['L3','왼앞서기','아래막기','왼쪽 아래막기'],
+        ['L3','오른앞차기','두번지르기','차고 두 번 지르기'],
+        ['R3','오른앞서기','아래막기','오른쪽 아래막기'],
+        ['R3','왼앞차기','두번지르기','차고 두 번 지르기'],
+        ['BK','왼앞서기','아래막고 바로지르기','내려오며 막고 지르기'],
+        ['BK','오른앞서기','아래막고 바로지르기','한 번 더 막고 지르기'],
+        ['BK','왼앞차기','아래막고 바로지르기','차고 막고 지르기'],
+        ['BK','오른앞차기','아래막고 지르기','기합! 크게 야압!', true],
+      ]
+    },
+    {
+      id: 4, name: '태극 4장', badge: '초·파랑', symbol: '진(☳) 우레', meaning: '위엄과 힘',
+      steps: [
+        ['L1','오른뒷굽이','손날막기','두손날 막기!'],
+        ['L1','오른앞굽이','편손끝 세워찌르기','손끝 세워 찌르기'],
+        ['R1','왼뒷굽이','손날막기','오른쪽 손날막기'],
+        ['R1','왼앞굽이','편손끝 세워찌르기','오른쪽 찌르기'],
+        ['F1','왼앞굽이','제비품 목치기','얼굴막고 목치기!'],
+        ['F1','오른앞차기','몸통바로지르기','차고 바로지르기'],
+        ['L2','왼옆차기','두번 옆차기','옆차기 빵! 빵!'],
+        ['L2','왼뒷굽이','손날막기','착지하며 손날막기'],
+        ['R2','오른뒷굽이','손날막기','오른쪽 손날막기'],
+        ['R2','오른앞차기','몸통안막기','앞차고 안막기'],
+        ['F2','오른앞굽이','제비품 목치기','앞으로 제비품'],
+        ['F2','왼앞차기','등주먹 앞치기','차고 등주먹!'],
+        ['L3','왼앞서기','몸통안막기','왼쪽 안막기'],
+        ['R3','오른앞서기','몸통안막기','오른쪽 안막기'],
+        ['BK','왼앞굽이','안막고 두번지르기','내려오며 2연타'],
+        ['BK','오른앞굽이','안막고 두번지르기','한 번 더 2연타'],
+        ['BK','왼앞굽이','몸통안막기','침착하게 마무리'],
+        ['BK','오른앞굽이','몸통지르기','지르기 1'],
+        ['BK','왼앞굽이','몸통지르기','지르기 2'],
+        ['BK','오른앞굽이','두번지르기','기합! 야압!', true],
+      ]
+    },
+    {
+      id: 5, name: '태극 5장', badge: '파란띠', symbol: '손(☴) 바람', meaning: '강약 조절',
+      steps: [
+        ['L1','왼앞굽이','아래막기','왼쪽 아래막기'],
+        ['L1','왼서기','메주먹 내려치기','발 당기며 쿵!'],
+        ['R1','오른앞굽이','아래막기','오른쪽 아래막기'],
+        ['R1','오른서기','메주먹 내려치기','발 당기며 쿵!'],
+        ['F1','왼앞굽이','안막기 두 번','연달아 안막기'],
+        ['F1','오른앞차기','등주먹 앞치기·안막기','차고 치고 막고'],
+        ['F1','왼앞차기','등주먹 앞치기·안막기','반대도 똑같이'],
+        ['F1','오른앞굽이','등주먹 앞치기','앞으로 등주먹!'],
+        ['L2','오른뒷굽이','한손날 막기','왼쪽 한손날'],
+        ['L2','오른앞굽이','팔굽 돌려치기','5장 핵심 팔굽!'],
+        ['R2','왼뒷굽이','한손날 막기','오른쪽 한손날'],
+        ['R2','왼앞굽이','팔굽 돌려치기','오른쪽 팔굽!'],
+        ['F2','왼앞굽이','아래막고 안막기','앞으로 2단 막기'],
+        ['F2','오른앞차기','등주먹 앞치기','차고 치기'],
+        ['L3','왼앞서기','아래막기','왼쪽 아래막기'],
+        ['L3','오른앞굽이','팔굽 표적치기','손바닥에 팍!'],
+        ['R3','오른앞서기','아래막기','오른쪽 아래막기'],
+        ['R3','왼앞굽이','팔굽 표적치기','반대 손바닥에 팍!'],
+        ['BK','왼앞굽이','아래막고 안막기','내려오며 막기'],
+        ['BK','뒤꼬아서기','등주먹 앞치기','기합! 점프 야압!', true],
+      ]
+    },
+    {
+      id: 6, name: '태극 6장', badge: '파·빨강', symbol: '감(☵) 물', meaning: '자연스런 흐름',
+      steps: [
+        ['L1','왼앞굽이','아래막기','왼쪽 아래막기'],
+        ['L1','오른앞차기','바깥막기','차고 바깥막기'],
+        ['R1','오른앞굽이','아래막기','오른쪽 아래막기'],
+        ['R1','왼앞차기','바깥막기','차고 바깥막기'],
+        ['F1','왼앞굽이','한손날 비틀어막기','6장 대표 동작!'],
+        ['L2','오른돌려차기','얼굴 바깥막기','돌려차기 1!'],
+        ['L2','왼앞굽이','몸통지르기','착지 지르기'],
+        ['R2','왼돌려차기','얼굴 바깥막기','돌려차기 2!'],
+        ['R2','오른앞굽이','몸통지르기','착지 지르기'],
+        ['F2','나란히서기','아래 헤쳐막기','양손 펼치기'],
+        ['F2','오른앞굽이','한손날 비틀어막기','비틀어막기'],
+        ['L3','오른돌려차기','얼굴막기','맨 위 돌려차기!'],
+        ['L3','왼앞굽이','몸통지르기','기합! 야압!', true],
+        ['R3','왼뒷굽이','손날막기','손날막기 1'],
+        ['R3','오른뒷굽이','손날막기','손날막기 2'],
+        ['BK','왼앞굽이','바탕손 거들어막기','내려오며 바탕손'],
+        ['BK','왼앞굽이','몸통지르기','지르기'],
+        ['BK','오른앞굽이','바탕손 거들어막기','반대 바탕손'],
+        ['BK','오른앞굽이','몸통지르기','마무리!'],
+      ]
+    },
+    {
+      id: 7, name: '태극 7장', badge: '빨간띠', symbol: '간(☶) 산', meaning: '묵직한 무게',
+      steps: [
+        ['L1','오른범서기','바탕손 안막기','호랑이 범서기!'],
+        ['L1','오른앞차기','몸통안막기','차고 범서기'],
+        ['R1','왼범서기','바탕손 안막기','오른쪽 범서기'],
+        ['R1','왼앞차기','몸통안막기','차고 안막기'],
+        ['F1','오른뒷굽이','손날 아래막기','손날 아래막기 1'],
+        ['F1','왼뒷굽이','손날 아래막기','손날 아래막기 2'],
+        ['L2','오른범서기','바탕손 거들어안막기','왼쪽 바탕손'],
+        ['L2','오른범서기','등주먹 앞치기','바로 등주먹'],
+        ['R2','왼범서기','바탕손 거들어안막기','오른쪽 바탕손'],
+        ['R2','왼범서기','등주먹 앞치기','바로 등주먹'],
+        ['F2','모아서기','보주먹 준비','두 손 감싸기'],
+        ['F2','왼앞굽이','가위막기 1','가위막기 1'],
+        ['F2','오른앞굽이','가위막기 2','가위막기 2'],
+        ['L3','왼앞굽이','헤쳐막기','양팔 헤치기'],
+        ['L3','무릎올려치기','표적 무릎치기','무릎 팍!'],
+        ['L3','왼앞굽이','제쳐지르기','위로 치켜 지르기'],
+        ['L3','오른앞굽이','엇걸어 아래막기','양손 교차 막기'],
+        ['R3','오른앞굽이','헤쳐막기','오른쪽 헤쳐막기'],
+        ['R3','무릎올려치기','표적 무릎치기','무릎 팍!'],
+        ['R3','오른앞굽이','제쳐지르기','제쳐지르기!'],
+        ['R3','왼앞굽이','엇걸어 아래막기','엇걸어 막기'],
+        ['BK','왼앞서기','등주먹 바깥치기','돌아 등주먹'],
+        ['BK','주춤서기','표적치기','표적 팍!'],
+        ['BK','주춤서기','옆지르기','기합! 야압!', true],
+        ['BK','주춤서기','옆막기·지르기','마무리!'],
+      ]
+    },
+    {
+      id: 8, name: '태극 8장', badge: '빨·검정', symbol: '곤(☷) 땅', meaning: '성숙과 완성',
+      steps: [
+        ['L1','오른뒷굽이','거들어막기','거들어막기 출발!'],
+        ['L1','왼앞굽이','몸통지르기','앞굽이 지르기'],
+        ['R1','두발당성차기','공중 두발 앞차기','기합! 야압!', true],
+        ['R1','왼앞굽이','안막고 두번지르기','착지 연속 타격'],
+        ['F1','오른앞굽이','몸통지르기','앞으로 지르기'],
+        ['F1','왼앞굽이','외산틀막기','산틀막기!'],
+        ['L2','왼앞굽이','당겨 턱지르기','턱으로 팡!'],
+        ['L2','앞꼬아서기','전환 준비','부드럽게 발 꼬기'],
+        ['R2','오른앞굽이','외산틀막기','반대 외산틀막기!'],
+        ['R2','오른앞굽이','당겨 턱지르기','턱으로 팡!'],
+        ['F2','오른뒷굽이','두손날 막기','가운데 두손날'],
+        ['F2','왼앞굽이','몸통지르기','앞굽이 지르기'],
+        ['F2','오른앞차기','오른범서기 바탕손','차고 범서기'],
+        ['L3','왼범서기','두손날 막기','왼쪽 범서기'],
+        ['L3','왼앞차기','몸통지르기','앞차고 지르기'],
+        ['L3','왼범서기','바탕손 안막기','착지 바탕손'],
+        ['R3','오른범서기','두손날 막기','오른쪽 범서기'],
+        ['R3','오른앞차기','몸통지르기','앞차고 지르기'],
+        ['R3','오른범서기','바탕손 안막기','착지 바탕손'],
+        ['BK','오른뒷굽이','거들어 아래막기','내려오기 시작'],
+        ['BK','오른뛰어앞차기','뛰어앞차기','기합! 야압!', true],
+        ['BK','오른앞굽이','안막고 두번지르기','착지 연속 지르기'],
+        ['BK','왼뒷굽이','한손날 막기','왼쪽 손날'],
+        ['BK','왼앞굽이','팔굽 돌려치기','팔굽!'],
+        ['BK','왼앞굽이','등주먹·지르기','연결 타격'],
+        ['BK','오른뒷굽이','한손날 막기','오른쪽 손날'],
+        ['BK','오른앞굽이','팔굽·등주먹·지르기','완성! 태극 8장 끝!'],
+      ]
+    },
+  ];
+
+  // 王자 품새선 위 실제 이동 좌표 계산 (poomsae.html 과 동일)
+  function computeCoords(steps) {
+    const groups = {};
+    steps.forEach((s, i) => {
+      const k = s[0];
+      if (!groups[k]) groups[k] = [];
+      groups[k].push(i);
+    });
+    const ranges = {
+      L1: [[34, 84], [16, 84]],
+      R1: [[66, 84], [84, 84]],
+      F1: [[50, 72], [50, 54]],
+      L2: [[34, 52], [16, 52]],
+      R2: [[66, 52], [84, 52]],
+      F2: [[50, 40], [50, 22]],
+      L3: [[34, 20], [16, 20]],
+      R3: [[66, 20], [84, 20]],
+      BK: [[50, 32], [50, 84]],
+    };
+    const out = new Array(steps.length);
+    Object.keys(groups).forEach(k => {
+      const idxs = groups[k];
+      const p0 = (ranges[k] || [[50, 52], [50, 52]])[0];
+      const p1 = (ranges[k] || [[50, 52], [50, 52]])[1];
+      idxs.forEach((stepIndex, posIdx) => {
+        const t = idxs.length === 1 ? 0.5 : posIdx / (idxs.length - 1);
+        const x = p0[0] + (p1[0] - p0[0]) * t;
+        const y = p0[1] + (p1[1] - p0[1]) * t;
+        out[stepIndex] = [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+      });
+    });
+    return out;
+  }
+
+  // 아이 눈높이 설명 (poomsae.html 과 동일)
+  function getEasyInfo(stance, tech) {
+    let side = stance.includes('왼') ? '왼발' : stance.includes('오른') ? '오른발' : '';
+    let stanceEasy = '똑바로 서요!';
+    if (stance.includes('앞굽이')) stanceEasy = `${side || '한 발'} 크게 앞으로! 앞굽이로 앞무릎 굽혀요`;
+    else if (stance.includes('뒷굽이')) stanceEasy = `${side || '뒤쪽'} 뒤로 체중! 뒷굽이로 무릎 굽혀 서요`;
+    else if (stance.includes('범서기')) stanceEasy = `${side || '한 발'} 살짝 앞에! 고양이처럼 범서기로 웅크려요`;
+    else if (stance.includes('주춤서기')) stanceEasy = `양발 넓게 벌리고 말 타듯이 주춤서기로 앉아요`;
+    else if (stance.includes('꼬아서기')) stanceEasy = `${stance.includes('뒤') ? '뒤로' : '앞으로'} 두 발을 엑스(X)자로 꼬아 서요`;
+    else if (stance.includes('앞서기')) stanceEasy = `${side || '한 발'} 편하게 한 걸음 앞으로! 앞서기`;
+    else if (stance === '왼서기' || stance === '오른서기') stanceEasy = `${side} 앞으로 나와 서요`;
+    else if (stance.includes('나란히')) stanceEasy = `발을 어깨만큼 나란히 서요`;
+    else if (stance.includes('모아서기')) stanceEasy = `두 발을 딱 붙여 모아서기`;
+    else if (stance.includes('두발당성')) stanceEasy = `양발 모아 힘껏 폴짝 뛰어요!`;
+    else if (stance.includes('차기') || stance.includes('무릎')) stanceEasy = `${side ? side + '로 ' : ''}힘차게 발을 뻗어요!`;
+
+    let title = tech, tip = stanceEasy, icon = '👊', anim = 'anim-punch';
+    if (tech.includes('두발당성') || tech.includes('뛰어앞차기')) { title = '폴짝 뛰어 발차기!'; tip = '공중에서 앞으로 힘껏 뻥!'; icon = '🚀'; anim = 'anim-jump'; }
+    else if (tech.includes('돌려차기')) { title = '빙글! 돌려차기 슝!'; tip = '몸을 돌려 옆으로 시원하게!'; icon = '🌪️'; anim = 'anim-kick'; }
+    else if (tech.includes('옆차기')) { title = '옆으로 뻥! 옆차기!'; tip = '발날로 옆을 힘껏 밀어 차요!'; icon = '🦵'; anim = 'anim-kick'; }
+    else if (tech.includes('무릎')) { title = '무릎으로 팍! 올리기!'; tip = '잡고 당기며 무릎을 번쩍!'; icon = '⚡'; anim = 'anim-kick'; }
+    else if (tech.includes('앞차기') || stance.includes('앞차기') || tech.includes('차고')) {
+      title = tech.includes('두번지르기') ? '뻥! 차고 팡! 팡! 두번' : '뻥! 차고 주먹 쾅!';
+      tip = '앞으로 쭉 차고 내려와서 지르기!';
+      icon = '🦶'; anim = 'anim-kick';
+    }
+    else if (tech.includes('아래막') && tech.includes('지르기')) { title = '아래 막고 주먹 팡!'; tip = '아래로 먼저 막고 바로 반대손 지르기!'; icon = '🛡️'; anim = 'anim-punch'; }
+    else if (tech.includes('아래막기') || tech.includes('엇걸어')) { title = '아래로 쓱~ 막기!'; tip = stanceEasy + ' + 팔을 아래로!'; icon = '🛡️'; anim = 'anim-block'; }
+    else if (tech.includes('얼굴막기') || tech.includes('얼굴 바깥')) { title = '머리 위 우산 막기!'; tip = '팔뚝을 머리 위로 번쩍 올려 막아요!'; icon = '☂️'; anim = 'anim-high'; }
+    else if (tech.includes('외산틀')) { title = '멋진 산(山) 막기!'; tip = '한 손 위, 한 손 아래로 크게!'; icon = '⛰️'; anim = 'anim-high'; }
+    else if (tech.includes('헤쳐막기')) { title = '양팔 좌악! 열기!'; tip = '두 손을 바깥쪽으로 힘껏 펼쳐요!'; icon = '👐'; anim = 'anim-block'; }
+    else if (tech.includes('가위막기')) { title = '가위처럼 싹둑! 막기'; tip = '한 손은 아래, 한 손은 몸통으로!'; icon = '✂️'; anim = 'anim-block'; }
+    else if (tech.includes('손날') || tech.includes('목치기') || tech.includes('제비품')) { title = '손날로 촥! 막고 치기'; tip = '손가락 쭉 펴서 칼날처럼 세워요!'; icon = '✋'; anim = 'anim-punch'; }
+    else if (tech.includes('팔굽')) { title = '팔꿈치로 팍! 치기'; tip = '팔꿈치 접어 힘차게 돌려 쳐요!'; icon = '💪'; anim = 'anim-punch'; }
+    else if (tech.includes('메주먹')) { title = '망치처럼 쿵! 치기'; tip = '위에서 아래로 힘차게 내려쳐요!'; icon = '🔨'; anim = 'anim-block'; }
+    else if (tech.includes('보주먹')) { title = '두 손으로 보물 감싸기'; tip = '천천히 숨 고르며 손을 모아요!'; icon = '✨'; anim = 'anim-block'; }
+    else if (tech.includes('두번지르기')) { title = '주먹 팡! 팡! 두 번!'; tip = '왼손·오른손 빠르게 두 번!'; icon = '👊'; anim = 'anim-punch'; }
+    else if (tech.includes('안막기') || tech.includes('몸통막기') || tech.includes('거들어') || tech.includes('바깥막기') || tech.includes('바탕손')) {
+      title = '가슴 앞 튼튼하게 막기!'; tip = '몸통 앞을 지키듯 팔을 굽혀 막아요!'; icon = '🛡️'; anim = 'anim-block';
+    }
+    else if (tech.includes('지르기')) {
+      const stepPunch = /몸통(바로)?지르기/.test(tech) && /(앞서기|앞굽이)/.test(stance);
+      if (stepPunch && stance.includes('앞굽이')) { title = `${side} 크게 앞으로! 주먹 팡!`; tip = '앞굽이로 나가며 앞무릎 굽혀요! + 반대손 허리에!'; }
+      else if (stepPunch) { title = `${side} 한 걸음 앞으로! 주먹 팡!`; tip = '앞서기로 나가며 반대손 허리에!'; }
+      else { title = '앞으로 주먹 팡! 지르기'; tip = stanceEasy + ' + 반대손 허리에!'; }
+      icon = '👊'; anim = 'anim-punch';
+    }
+    else if (tech.includes('표적')) { title = '손바닥 짝! 맞추기'; tip = '손바닥 과녁에 짝!'; icon = '👏'; anim = 'anim-punch'; }
+    else if (tech.includes('전환')) { title = '살짝 돌아서 준비!'; tip = '발을 꼬아 방향을 바꿔요.'; icon = '🔄'; anim = 'anim-block'; }
+    return { title, tip, icon, anim };
+  }
+
+  // 유치부용 큰 안내 문구: 색깔 발 + 서기 설명
+  function kidHint(stance, tech) {
+    const B = '🔵 파란발(왼발)';
+    const R = '🔴 빨간발(오른발)';
+    const hasL = stance.indexOf('왼') >= 0;
+    const hasR = stance.indexOf('오른') >= 0;
+    let s;
+    if (stance.indexOf('뒷굽이') >= 0) {
+      const back = hasL ? B : R, front = hasL ? R : B;
+      s = back + '은 뒤에! ' + front + '을 앞에 두고 뒷굽이로 무릎 굽혀!';
+    }
+    else if (stance.indexOf('앞굽이') >= 0) s = (hasL ? B : R) + ' 크게 앞으로! 앞굽이로 앞무릎 굽혀!';
+    else if (stance.indexOf('앞서기') >= 0) s = (hasL ? B : R) + ' 한 걸음 앞으로! 앞서기!';
+    else if (stance.indexOf('범서기') >= 0) s = (hasL ? B : R) + ' 앞에 살짝! 고양이처럼 범서기!';
+    else if (stance === '왼서기' || stance === '오른서기') s = (hasL ? B : R) + ' 앞으로 살짝 나와 서기!';
+    else if (stance === '주춤서기') s = B + R + ' 넓게 벌리고 말 타듯이 주춤서기!';
+    else if (stance.indexOf('앞꼬아서기') >= 0) s = B + R + ' 앞으로 엑스(X)자로 꼬아 서기!';
+    else if (stance.indexOf('뒤꼬아서기') >= 0) s = B + R + ' 뒤로 엑스(X)자로 꼬아 서기!';
+    else if (stance === '모아서기') s = B + R + ' 딱 붙여 모아서기!';
+    else if (stance === '나란히서기') s = B + R + ' 어깨너비로 나란히!';
+    else if (stance === '두발당성차기') s = B + R + ' 모아서 힘껏 폴짝! 공중 두발 앞차기!';
+    else if (stance.indexOf('옆차기') >= 0) s = (hasL ? B : R) + ' 옆으로 뻥! 두번 옆차기!';
+    else if (stance.indexOf('돌려차기') >= 0) s = (hasL ? B : R) + ' 빙글 돌려 슝! 돌려차기!';
+    else if (stance.indexOf('뛰어앞차기') >= 0) s = (hasL ? B : R) + ' 폴짝 뛰어서 앞차기!';
+    else if (stance.indexOf('앞차기') >= 0) s = (hasL ? B : R) + ' 뻥! 앞차기!';
+    else if (stance === '무릎올려치기') s = '무릎을 번쩍! 올려서 팍!';
+    else s = B + R + ' 차렷!';
+    return s;
+  }
+
+  // =====================================================================
+  // 2. 사범님 음성 MP3 재생 (poomsae.html 과 동일한 로직)
+  // =====================================================================
+  let speed = 1.0;
+  let voiceOn = true;
+  let easyVoice = true;
+
+  const VOICE_CLIPS = ['intro','kiai','finish','stamp','left_low','right_low','back_low','low_block','low_punch','punch','step_l_punch','step_r_punch','step_l_deep_punch','step_r_deep_punch','double_punch','high_block','mid_block','front_kick_punch','front_kick_double','side_kick','round_kick','jump_kick','knee','knee_target','knife','elbow','hammer','spread','scissor','santul','ready','target','turn'];
+  const STANCE_CLIPS = ['l_ap','r_ap','l_ap_short','r_ap_short','l_dwit','r_dwit','l_beom','r_beom','juchum','moa','pyeonhi','l_seogi','r_seogi','front_kkoa','back_kkoa','kick_l','kick_r','kick_both'];
+  const STANCE_KEYS = {
+    '왼앞굽이':'l_ap', '오른앞굽이':'r_ap',
+    '왼앞서기':'l_ap_short', '오른앞서기':'r_ap_short',
+    '왼뒷굽이':'l_dwit', '오른뒷굽이':'r_dwit',
+    '왼범서기':'l_beom', '오른범서기':'r_beom',
+    '주춤서기':'juchum', '모아서기':'moa', '나란히서기':'pyeonhi',
+    '왼서기':'l_seogi', '오른서기':'r_seogi',
+    '앞꼬아서기':'front_kkoa', '뒤꼬아서기':'back_kkoa',
+    '왼앞차기':'kick_l', '왼돌려차기':'kick_l', '왼옆차기':'kick_l',
+    '오른앞차기':'kick_r', '오른돌려차기':'kick_r', '오른뛰어앞차기':'kick_r',
+    '두발당성차기':'kick_both',
+  };
+  function getVoiceKey(dirKey, stance, tech) {
+    const t = tech || '', st = stance || '';
+    if (t.includes('두발당성') || st.includes('두발당성') || t.includes('뛰어앞차기') || st.includes('뛰어앞차기')) return 'jump_kick';
+    if (t.includes('돌려차기') || st.includes('돌려차기')) return 'round_kick';
+    if (t.includes('옆차기') || st.includes('옆차기')) return 'side_kick';
+    if (st.includes('무릎올려치기')) return 'knee_target';
+    if (t.includes('무릎')) return 'knee';
+    const isFrontKick = st.includes('앞차기') || t.includes('차고') || (t.includes('앞차기') && !t.includes('두발'));
+    if (isFrontKick) {
+      if (t.includes('두번지르기')) return 'front_kick_double';
+      return 'front_kick_punch';
+    }
+    if (t.includes('헤쳐')) return 'spread';
+    if (t.includes('가위')) return 'scissor';
+    if (t.includes('산틀')) return 'santul';
+    if (t.includes('전환')) return 'turn';
+    if (t.includes('보주먹')) return 'ready';
+    if (t.includes('손날') || t.includes('목치기') || t.includes('제비품') || t.includes('편손끝') || t.includes('찌르기')) return 'knife';
+    if (t.includes('팔굽')) return 'elbow';
+    if (t.includes('메주먹')) return 'hammer';
+    if (t.includes('표적')) return 'target';
+    if (t.includes('얼굴막기') || t.includes('얼굴 바깥')) return 'high_block';
+    if (t.includes('아래막') && t.includes('지르기')) return 'low_punch';
+    if (t.includes('두번지르기')) return 'double_punch';
+    if (t.includes('아래막') || t.includes('엇걸어')) {
+      if (t.includes('안막')) return 'mid_block';
+      if (dirKey === 'L1' || dirKey === 'L2' || dirKey === 'L3') return 'left_low';
+      if (dirKey === 'R1' || dirKey === 'R2' || dirKey === 'R3') return 'right_low';
+      if (dirKey === 'BK') return 'back_low';
+      return 'low_block';
+    }
+    if (t.includes('안막') || t.includes('몸통막기') || t.includes('바깥막기') || t.includes('거들어') || t.includes('바탕손') || t.includes('옆막기')) return 'mid_block';
+    if (t.includes('지르기')) {
+      const noStepPunch = t.includes('제쳐') || t.includes('옆지르기') || t.includes('턱지르기') || t.includes('등주먹');
+      if (!noStepPunch) {
+        if (st.includes('오른앞굽이')) return 'step_r_deep_punch';
+        if (st.includes('왼앞굽이')) return 'step_l_deep_punch';
+        if (st.includes('오른앞서기')) return 'step_r_punch';
+        if (st.includes('왼앞서기')) return 'step_l_punch';
+      }
+      return 'punch';
+    }
+    return 'punch';
+  }
+
+  // ====== iOS 무음 모드 우회 오디오 ======
+  let actx = null;
+  let silentAudioEl = null;
+  function setMediaSession() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    try {
+      if (!silentAudioEl) {
+        silentAudioEl = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
+        silentAudioEl.setAttribute('playsinline', '');
+      }
+      silentAudioEl.play().catch(function () {});
+    } catch (e) {}
+  }
+  function updateDiag() {
+    const diag = document.getElementById('soundDiag');
+    if (!diag) return;
+    const acState = actx ? actx.state : '대기';
+    const sess = (navigator.audioSession && navigator.audioSession.type) || '기본';
+    diag.textContent = '오디오: ' + acState + ' · 채널: ' + sess + ' · 사범님 음성: 쉬운말·정식용어 각 ' + (VOICE_CLIPS.length - 4) + '종 + 서기 ' + STANCE_CLIPS.length + '종 + 특수 4종';
+  }
+  function unlockAudio() {
+    setMediaSession();
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+    } catch (e) {}
+    updateDiag();
+  }
+  let voiceAudio = null;
+  let voiceSeq = 0;
+  function getVoiceEl() {
+    if (!voiceAudio) {
+      voiceAudio = new Audio();
+      voiceAudio.setAttribute('playsinline', '');
+      voiceAudio.setAttribute('webkit-playsinline', '');
+      voiceAudio.preload = 'auto';
+    }
+    return voiceAudio;
+  }
+  function stopVoice() {
+    voiceSeq++;
+    if (!voiceAudio) return;
+    try {
+      voiceAudio.onended = null; voiceAudio.onerror = null;
+      voiceAudio.pause(); voiceAudio.currentTime = 0;
+    } catch (e) {}
+  }
+  function voiceClipSrc(key) {
+    if (['intro', 'kiai', 'finish', 'stamp'].includes(key)) return 'audio/' + key + '.mp3';
+    if (key.indexOf('stance/') === 0) {
+      const base = key.slice(7);
+      return easyVoice ? 'audio/stance/' + base + '.mp3' : 'audio/formal/stance/' + base + '.mp3';
+    }
+    return easyVoice ? 'audio/' + key + '.mp3' : 'audio/formal/' + key + '.mp3';
+  }
+  function playVoiceSeq(keys, isKiai) {
+    unlockAudio();
+    const seq = ++voiceSeq;
+    try {
+      const a = getVoiceEl();
+      a.onended = null; a.onerror = null;
+      a.pause();
+      if (!voiceOn) return;
+      const list = keys.slice();
+      if (isKiai) list.push('kiai');
+      let i = 0;
+      const playNext = () => {
+        if (seq !== voiceSeq) return;
+        if (i >= list.length) { a.onended = null; a.onerror = null; updateDiag(); return; }
+        const key = list[i++];
+        try {
+          a.src = voiceClipSrc(key);
+          a.playbackRate = key === 'kiai' ? 1 : Math.min(2, Math.max(0.5, speed));
+          if (i < list.length) {
+            a.onended = function () {
+              if (seq !== voiceSeq) return;
+              a.onended = null;
+              setTimeout(function () { if (seq === voiceSeq) playNext(); }, 90);
+            };
+          } else {
+            a.onended = null;
+          }
+          a.onerror = function () {
+            if (seq !== voiceSeq) return;
+            a.onended = null; a.onerror = null;
+            if (i < list.length) playNext();
+          };
+          const p = a.play();
+          if (p && p.catch) p.catch(function () {});
+        } catch (e) {}
+      };
+      playNext();
+      updateDiag();
+    } catch (e) {}
+  }
+  function playVoiceClip(key, isKiai) { playVoiceSeq([key], !!isKiai); }
+  function playStepVoice(dirKey, stance, tech, isKiai) {
+    const key = getVoiceKey(dirKey, stance, tech);
+    const st = stance || '';
+    let prefix = STANCE_KEYS[st] || null;
+    if (['step_l_punch','step_r_punch','step_l_deep_punch','step_r_deep_punch','knee_target'].includes(key)) prefix = null;
+    if (!easyVoice) {
+      if (key === 'left_low' && st === '왼앞서기') prefix = null;
+      if (key === 'right_low' && st === '오른앞서기') prefix = null;
+      if (key === 'ready' && st === '모아서기') prefix = null;
+      if (key === 'target' && st === '주춤서기') prefix = null;
+      if (key === 'turn' && st === '앞꼬아서기') prefix = null;
+    }
+    let techKey = key;
+    if (prefix && !easyVoice && (key === 'left_low' || key === 'right_low')) techKey = 'low_block';
+    const clips = [];
+    if (prefix) clips.push('stance/' + prefix);
+    clips.push(techKey);
+    playVoiceSeq(clips, !!isKiai);
+  }
+
+  // =====================================================================
+  // 3. 포즈 채널 & 스탠스/기술 포즈 데이터 (각도는 도(°) 단위)
+  // =====================================================================
+  const D = Math.PI / 180;
+  const CH = ['torsoX','torsoY','torsoZ','headX','headY','headZ',
+    'lShX','lShY','lShZ','lElX','lElY','lElZ','lWrX','lWrZ','lOpen',
+    'rShX','rShY','rShZ','rElX','rElY','rElZ','rWrX','rWrZ','rOpen',
+    'lHipX','lHipY','lHipZ','lKneeX','lAnkleX','lAnkleZ',
+    'rHipX','rHipY','rHipZ','rKneeX','rAnkleX','rAnkleZ',
+    'rootY','air','airPelvis'];
+
+  function blankPose() {
+    const p = {};
+    for (let i = 0; i < CH.length; i++) p[CH[i]] = 0;
+    p.airPelvis = 0.92;
+    return p;
+  }
+  function normPose(frag) {
+    const p = blankPose();
+    if (frag) for (const k in frag) if (Object.prototype.hasOwnProperty.call(frag, k)) p[k] = frag[k];
+    return p;
+  }
+  function lerpPose(a, b, t) {
+    const p = {};
+    for (let i = 0; i < CH.length; i++) { const k = CH[i]; p[k] = a[k] + (b[k] - a[k]) * t; }
+    return p;
+  }
+
+  // 팔: shOut > 0 이면 바깥으로 벌리기, < 0 이면 몸 안쪽(중앙)으로
+  function armCh(side, shX, shOut, elX, opts) {
+    opts = opts || {};
+    const o = side === 'L' ? 'l' : 'r';
+    const sgn = side === 'L' ? 1 : -1;
+    const p = {};
+    p[o + 'ShX'] = shX; p[o + 'ShY'] = opts.shY || 0; p[o + 'ShZ'] = sgn * shOut;
+    p[o + 'ElX'] = elX; p[o + 'ElY'] = opts.elY || 0; p[o + 'ElZ'] = sgn * (opts.elOut || 0);
+    p[o + 'WrX'] = opts.wrX || 0; p[o + 'WrZ'] = sgn * (opts.wrZ || 0);
+    p[o + 'Open'] = opts.open ? 1 : 0;
+    return p;
+  }
+  function chamberArm(side) { return armCh(side, 22, 14, -106); }        // 허리춤 주먹
+  function guardArms() { return Object.assign({}, armCh('L', -40, -6, -102), armCh('R', -40, -6, -102)); }
+
+  function P_lowBlock(side) { return armCh(side, -30, 4, -8); }
+  function P_punch(side) { return armCh(side, -86, 2, -4); }
+  function P_punchHigh(side) { return armCh(side, -112, 2, -6); }
+  function P_highBlock(side) { return armCh(side, -138, -14, -78); }
+  function P_highBlockOut(side) { return armCh(side, -132, 16, -72); }
+  function P_innerBlock(side) { return armCh(side, -52, -20, -100); }
+  function P_outerBlock(side) { return armCh(side, -62, 22, -66); }
+  function P_knifeBlock(side) { return armCh(side, -62, -14, -62, { open: true, wrZ: -25 }); }
+  function P_knifeLow(side) { return armCh(side, -32, 2, -8, { open: true }); }
+  function P_knifeTwist(side) { return armCh(side, -42, -8, -78, { open: true, wrX: 55 }); }
+  function P_knifeStrike(side) { return armCh(side, -92, 2, -8, { open: true }); }
+  function P_fingerThrust(side) { return armCh(side, -90, 0, -6, { open: true, wrX: -20 }); }
+  function P_backfist(side) { return armCh(side, -84, -12, -42); }
+  function P_backfistOut(side) { return armCh(side, -82, 40, -28); }
+  function P_elbow(side) { return armCh(side, -76, -22, -138); }
+  function P_hammer(side) { return armCh(side, -45, 0, -15); }
+  function P_targetStrike(side) { return armCh(side, -84, 0, -14); }
+  function P_sidePunch(side) { return armCh(side, -8, 86, -4); }
+  function P_sideBlock(side) { return armCh(side, -56, 10, -96); }
+  function P_upwardPunch(side) { return armCh(side, -118, 4, -34); }
+  function P_jawStrike(side) { return armCh(side, -92, 0, -18); }
+  function P_supportPalm(side) { return armCh(side, -48, -32, -108, { open: true }); }
+  function P_palmTarget(side) { return armCh(side, -74, -30, -100, { open: true }); }
+
+  function oneArmBeat(mainSide, mainFrag, twistDeg) {
+    const other = mainSide === 'L' ? 'R' : 'L';
+    const p = Object.assign({}, chamberArm(other), mainFrag);
+    const tw = twistDeg === undefined ? (mainSide === 'R' ? 15 : -15) : twistDeg;
+    p.torsoY = tw; p.headY = -tw * 0.55;
+    return p;
+  }
+  function bothArmsBeat(fragL, fragR, twistDeg) {
+    const p = Object.assign({}, fragL, fragR);
+    const tw = twistDeg || 0;
+    p.torsoY = tw; p.headY = -tw * 0.5;
+    return p;
+  }
+
+  // 앞발(리드발) 판별: 뒷굽이는 이름이 '뒷발' 기준, 나머지는 '앞발' 기준
+  function leadSide(stance) {
+    if (stance.indexOf('뒷굽이') >= 0) return stance.indexOf('왼') >= 0 ? 'R' : 'L';
+    if (stance.indexOf('왼') >= 0) return 'L';
+    if (stance.indexOf('오른') >= 0) return 'R';
+    return 'R';
+  }
+  function namedSide(stance) {
+    if (stance.indexOf('왼') >= 0) return 'L';
+    if (stance.indexOf('오른') >= 0) return 'R';
+    return null;
+  }
+
+  // 기술 이름 → 상체 동작 비트(순서대로)
+  function techBeats(tech, lead) {
+    const t = tech || '';
+    const rear = lead === 'L' ? 'R' : 'L';
+    const beats = [];
+    function B(side, frag, tw) { beats.push(oneArmBeat(side, frag, tw)); }
+    function Both(fragL, fragR, tw) { beats.push(bothArmsBeat(fragL, fragR, tw)); }
+
+    if (t.indexOf('보주먹') >= 0) {
+      Both(armCh('L', -32, -12, -100), armCh('R', -32, -12, -100), 0);
+    } else if (t.indexOf('전환') >= 0) {
+      Both(armCh('L', -16, 10, -42), armCh('R', -16, 10, -42), 0);
+    } else if (t.indexOf('두발당성') >= 0 || t.indexOf('공중 두발') >= 0 || t.indexOf('뛰어앞차기') >= 0 || t.indexOf('두번 옆차기') >= 0) {
+      // 발차기 자체가 동작 (팔 동작 비트 없음 → 착지 자세만)
+    } else if (t.indexOf('헤쳐막기') >= 0) {
+      const low = t.indexOf('아래') >= 0;
+      Both(armCh('L', low ? -48 : -68, 58, low ? -12 : -22), armCh('R', low ? -48 : -68, 58, low ? -12 : -22), 0);
+    } else if (t.indexOf('산틀') >= 0) {
+      const p = Object.assign({}, P_highBlock(lead), P_lowBlock(rear));
+      p.torsoY = lead === 'L' ? -6 : 6; p.headY = 0;
+      beats.push(p);
+    } else if (t.indexOf('엇걸어') >= 0) {
+      Both(armCh('L', -42, -26, -18), armCh('R', -42, -16, -18), 0);
+    } else if (t.indexOf('가위막기') >= 0) {
+      if (t.indexOf('2') >= 0) Both(P_innerBlock('L'), P_lowBlock('R'), 0);
+      else Both(P_lowBlock('L'), P_innerBlock('R'), 0);
+    } else if (t.indexOf('아래막기·바로지르기') >= 0 || t.indexOf('아래막고 바로지르기') >= 0) {
+      B(lead, P_lowBlock(lead), lead === 'L' ? -8 : 8);
+      B(rear, P_punch(rear));
+    } else if (t.indexOf('아래막고 지르기') >= 0) {
+      B(lead, P_lowBlock(lead), lead === 'L' ? -8 : 8);
+      B(rear, P_punch(rear));
+    } else if (t.indexOf('아래막고 안막기') >= 0) {
+      B(lead, P_lowBlock(lead), lead === 'L' ? -8 : 8);
+      B(rear, P_innerBlock(rear), rear === 'L' ? -8 : 8);
+    } else if (t.indexOf('안막고 두번지르기') >= 0) {
+      B(lead, P_innerBlock(lead), lead === 'L' ? -8 : 8);
+      B(rear, P_punch(rear));
+      B(lead, P_punch(lead));
+    } else if (t.indexOf('안막기 두 번') >= 0) {
+      B(lead, P_innerBlock(lead), lead === 'L' ? -8 : 8);
+      B(rear, P_innerBlock(rear), rear === 'L' ? -8 : 8);
+    } else if (t.indexOf('등주먹 앞치기·안막기') >= 0) {
+      B(lead, P_backfist(lead));
+      B(rear, P_innerBlock(rear), rear === 'L' ? -8 : 8);
+    } else if (t.indexOf('등주먹·지르기') >= 0) {
+      B(lead, P_backfist(lead));
+      B(rear, P_punch(rear));
+    } else if (t.indexOf('등주먹 바깥치기') >= 0) {
+      B(lead, P_backfistOut(lead));
+    } else if (t.indexOf('등주먹') >= 0) {
+      B(lead, P_backfist(lead));
+    } else if (t.indexOf('팔굽·등주먹·지르기') >= 0) {
+      B(lead, P_elbow(lead));
+      B(lead, P_backfist(lead));
+      B(rear, P_punch(rear));
+    } else if (t.indexOf('팔굽 표적치기') >= 0) {
+      const p = Object.assign({}, P_elbow(lead), P_palmTarget(rear));
+      p.torsoY = lead === 'R' ? 14 : -14; p.headY = 0;
+      beats.push(p);
+    } else if (t.indexOf('팔굽') >= 0) {
+      B(lead, P_elbow(lead));
+    } else if (t.indexOf('표적 무릎치기') >= 0) {
+      Both(armCh('L', -46, -8, -88), armCh('R', -46, -8, -88), 0);
+    } else if (t.indexOf('표적치기') >= 0) {
+      const p = Object.assign({}, P_targetStrike(lead), P_palmTarget(rear));
+      p.torsoY = lead === 'R' ? 12 : -12; p.headY = 0;
+      beats.push(p);
+    } else if (t.indexOf('메주먹') >= 0) {
+      B(lead, P_hammer(lead), 0);
+    } else if (t.indexOf('제비품') >= 0) {
+      const p = Object.assign({}, P_knifeStrike(lead), P_supportPalm(rear));
+      p.torsoY = lead === 'R' ? 12 : -12; p.headY = 0;
+      beats.push(p);
+    } else if (t.indexOf('목치기') >= 0) {
+      B(lead, P_knifeStrike(lead));
+    } else if (t.indexOf('편손끝') >= 0) {
+      B(lead, P_fingerThrust(lead));
+    } else if (t.indexOf('비틀어') >= 0) {
+      B(lead, P_knifeTwist(lead), lead === 'L' ? -6 : 6);
+    } else if (t.indexOf('두손날') >= 0) {
+      Both(armCh('L', -66, -16, -78, { open: true }), armCh('R', -74, -10, -62, { open: true }), 0);
+    } else if (t.indexOf('손날 아래막기') >= 0) {
+      B(lead, P_knifeLow(lead), lead === 'L' ? -6 : 6);
+    } else if (t.indexOf('손날') >= 0) {
+      B(lead, P_knifeBlock(lead), lead === 'L' ? -8 : 8);
+    } else if (t.indexOf('바탕손') >= 0 || t.indexOf('거들어') >= 0) {
+      const p = t.indexOf('아래막기') >= 0
+        ? Object.assign({}, P_lowBlock(lead), P_supportPalm(rear))
+        : Object.assign({}, P_innerBlock(lead), P_supportPalm(rear));
+      p.torsoY = lead === 'L' ? -8 : 8; p.headY = 0;
+      beats.push(p);
+    } else if (t.indexOf('얼굴 바깥') >= 0) {
+      B(lead, P_highBlockOut(lead));
+    } else if (t.indexOf('얼굴막기') >= 0) {
+      B(lead, P_highBlock(lead));
+    } else if (t.indexOf('바깥막기') >= 0) {
+      B(lead, P_outerBlock(lead));
+    } else if (t.indexOf('안막') >= 0) {
+      B(lead, P_innerBlock(lead), lead === 'L' ? -8 : 8);
+    } else if (t.indexOf('옆막기·지르기') >= 0) {
+      B(lead, P_sideBlock(lead), 0);
+      B(lead, P_sidePunch(lead), 0);
+    } else if (t.indexOf('옆지르기') >= 0) {
+      B(lead, P_sidePunch(lead), 0);
+    } else if (t.indexOf('당겨 턱지르기') >= 0) {
+      const p = Object.assign({}, P_jawStrike(lead), armCh(rear, -58, -10, -112, { open: true }));
+      p.torsoY = lead === 'R' ? 12 : -12; p.headY = 0;
+      beats.push(p);
+    } else if (t.indexOf('제쳐지르기') >= 0) {
+      B(lead, P_upwardPunch(lead));
+    } else if (t.indexOf('아래막기') >= 0) {
+      B(lead, P_lowBlock(lead), lead === 'L' ? -8 : 8);
+    } else if (t.indexOf('두번지르기') >= 0) {
+      B(lead, P_punch(lead));
+      B(rear, P_punch(rear));
+    } else if (t.indexOf('바로지르기') >= 0) {
+      B(rear, P_punch(rear));
+    } else if (t.indexOf('얼굴지르기') >= 0) {
+      B(lead, P_punchHigh(lead));
+    } else if (t.indexOf('지르기') >= 0) {
+      B(lead, P_punch(lead));
+    } else {
+      B(lead, P_innerBlock(lead), lead === 'L' ? -8 : 8);
+    }
+    return beats;
+  }
+
+  // 다리 채널: hipOut > 0 이면 바깥으로 벌리기
+  function legFrag(side, hipX, hipOut, kneeX, ankleX, ankleOut, hipY) {
+    const o = side === 'L' ? 'l' : 'r';
+    const sgn = side === 'L' ? 1 : -1;
+    const p = {};
+    p[o + 'HipX'] = hipX; p[o + 'HipY'] = sgn * (hipY || 0); p[o + 'HipZ'] = sgn * hipOut;
+    p[o + 'KneeX'] = kneeX; p[o + 'AnkleX'] = ankleX; p[o + 'AnkleZ'] = sgn * (ankleOut || 0);
+    return p;
+  }
+
+  // 서기별 하체 포즈
+  function lowerPose(stance) {
+    const p = {};
+    function add(side, hipX, hipOut, kneeX, ankleX, ankleOut) {
+      Object.assign(p, legFrag(side, hipX, hipOut, kneeX, ankleX, ankleOut || 0));
+    }
+    const S = stance;
+    if (S === '모아서기') { add('L', 0, 2, 0, 0, -2); add('R', 0, 2, 0, 0, -2); }
+    else if (S === '나란히서기') { add('L', 0, 9, 0, 0, -9); add('R', 0, 9, 0, 0, -9); }
+    else if (S === '왼앞서기') { add('L', -22, 2, 18, 4, 0); add('R', 16, 2, 10, -26, 0); }
+    else if (S === '오른앞서기') { add('R', -22, 2, 18, 4, 0); add('L', 16, 2, 10, -26, 0); }
+    else if (S === '왼앞굽이') { add('L', -42, 3, 48, -6, 0); add('R', 28, 3, 4, -32, 0); }
+    else if (S === '오른앞굽이') { add('R', -42, 3, 48, -6, 0); add('L', 28, 3, 4, -32, 0); }
+    else if (S === '왼뒷굽이') { add('L', 8, 22, 34, -42, -22); add('R', -18, 4, 6, 12, -2); }
+    else if (S === '오른뒷굽이') { add('R', 8, 22, 34, -42, -22); add('L', -18, 4, 6, 12, -2); }
+    else if (S === '왼범서기') { add('L', -24, 2, 36, 8, 0); add('R', 8, 4, 38, -46, -2); }
+    else if (S === '오른범서기') { add('R', -24, 2, 36, 8, 0); add('L', 8, 4, 38, -46, -2); }
+    else if (S === '주춤서기') { add('L', -16, 30, 44, -28, -30); add('R', -16, 30, 44, -28, -30); }
+    else if (S === '왼서기') { add('L', -12, 2, 8, 4, 0); add('R', 10, 2, 8, -18, 0); }
+    else if (S === '오른서기') { add('R', -12, 2, 8, 4, 0); add('L', 10, 2, 8, -18, 0); }
+    else if (S === '앞꼬아서기') { add('L', -16, -14, 20, -4, 12); add('R', 12, 4, 16, -28, -2); }
+    else if (S === '뒤꼬아서기') { add('L', 16, -14, 12, -16, 10); add('R', -14, 4, 18, -4, -2); }
+    else { add('L', 0, 6, 0, 0, -6); add('R', 0, 6, 0, 0, -6); }
+    return p;
+  }
+  function stanceLean(stance) {
+    if (stance.indexOf('앞굽이') >= 0) return 5;
+    if (stance.indexOf('뒷굽이') >= 0) return 2;
+    if (stance.indexOf('범서기') >= 0) return 3;
+    if (stance.indexOf('주춤서기') >= 0) return 0;
+    if (stance.indexOf('꼬아서기') >= 0) return 3;
+    return 2;
+  }
+
+  function landingStance(stance) {
+    if (stance.indexOf('옆차기') >= 0) return stance.indexOf('왼') >= 0 ? '왼뒷굽이' : '오른뒷굽이';
+    if (stance.indexOf('돌려차기') >= 0) return stance.indexOf('왼') >= 0 ? '왼앞굽이' : '오른앞굽이';
+    if (stance.indexOf('뛰어앞차기') >= 0) return stance.indexOf('왼') >= 0 ? '왼앞굽이' : '오른앞굽이';
+    if (stance.indexOf('두발당성') >= 0) return '왼앞굽이';
+    if (stance.indexOf('앞차기') >= 0) return stance.indexOf('왼') >= 0 ? '왼앞서기' : '오른앞서기';
+    return '모아서기';
+  }
+
+  // 발차기 포즈 (phase: 'chamber' | 'extend')
+  function kickPose(stance, phase, extraArms) {
+    const k = stance.indexOf('왼') >= 0 ? 'L' : (stance.indexOf('오른') >= 0 ? 'R' : 'R');
+    const sup = k === 'L' ? 'R' : 'L';
+    const p = Object.assign({}, extraArms || guardArms());
+    let torsoX = -4, torsoY = 0, torsoZ = 0;
+    const dirSign = (k === 'L' ? 1 : -1);
+    if (stance.indexOf('두발당성') >= 0) {
+      if (phase === 'chamber') {
+        Object.assign(p, legFrag('L', -70, 6, 95, 10, -6), legFrag('R', -70, 6, 95, 10, -6));
+        p.air = 1; p.airPelvis = 1.0; torsoX = -4;
+      } else {
+        Object.assign(p, legFrag('L', -82, 6, 10, 28, -6), legFrag('R', -82, 6, 10, 28, -6));
+        p.air = 1; p.airPelvis = 1.16; torsoX = -16;
+      }
+    } else if (stance.indexOf('옆차기') >= 0) {
+      if (phase === 'chamber') {
+        Object.assign(p, legFrag(k, -24, 58, 106, 0, -40), legFrag(sup, 0, 4, 8, -8, -4));
+        torsoZ = dirSign * 16;
+      } else {
+        Object.assign(p, legFrag(k, -6, 88, 4, 0, -40), legFrag(sup, 0, 4, 6, -6, -4));
+        torsoZ = dirSign * 28;
+      }
+    } else if (stance.indexOf('돌려차기') >= 0) {
+      if (phase === 'chamber') {
+        Object.assign(p, legFrag(k, -30, 46, 112, 0, -30), legFrag(sup, 0, 4, 8, -8, -4));
+        torsoZ = dirSign * 10; torsoY = -dirSign * 12;
+      } else {
+        Object.assign(p, legFrag(k, -82, -26, 6, 16, 0), legFrag(sup, 0, 4, 8, -8, -4));
+        torsoZ = dirSign * 14; torsoY = -dirSign * 20; torsoX = -6;
+      }
+    } else if (stance.indexOf('뛰어') >= 0) {
+      if (phase === 'chamber') {
+        Object.assign(p, legFrag(k, -80, 4, 104, 14, 0), legFrag(sup, 4, 4, 72, 12, 0));
+        p.air = 1; p.airPelvis = 1.02; torsoX = -6;
+      } else {
+        Object.assign(p, legFrag(k, -88, 4, 6, 28, 0), legFrag(sup, 12, 4, 62, 10, 0));
+        p.air = 1; p.airPelvis = 1.16; torsoX = -12;
+      }
+    } else { // 앞차기
+      if (phase === 'chamber') {
+        Object.assign(p, legFrag(k, -78, 4, 106, 16, 0), legFrag(sup, 2, 4, 8, -10, -4));
+        torsoX = -6;
+      } else {
+        Object.assign(p, legFrag(k, -88, 4, 6, 30, 0), legFrag(sup, 2, 4, 6, -8, -4));
+        torsoX = -10;
+      }
+    }
+    p.torsoX = torsoX; p.torsoY = torsoY; p.torsoZ = torsoZ;
+    p.headX = 0; p.headY = -torsoY * 0.5; p.headZ = -torsoZ * 0.4;
+    return p;
+  }
+
+  function beatTimes(n) {
+    if (n <= 1) return [1];
+    if (n === 2) return [0.5, 1];
+    return [0.4, 0.7, 1];
+  }
+
+  // 한 동작의 키프레임 목록 [{t, pose}] 생성
+  function buildStepKeyframes(stance, tech, isKiai) {
+    const keys = [];
+    const isKick = /차기/.test(stance);
+    const isKnee = stance === '무릎올려치기';
+    if (isKick) {
+      const landS = landingStance(stance);
+      const lower = lowerPose(landS);
+      const lean = stanceLean(landS);
+      const lead = leadSide(landS);
+      const beats = techBeats(tech, lead);
+      const guard = guardArms();
+      if (/두번/.test(tech) && stance.indexOf('옆차기') >= 0) {
+        keys.push({ t: 0.18, pose: normPose(kickPose(stance, 'chamber', guard)) });
+        keys.push({ t: 0.36, pose: normPose(kickPose(stance, 'extend', guard)) });
+        keys.push({ t: 0.54, pose: normPose(kickPose(stance, 'chamber', guard)) });
+        keys.push({ t: 0.72, pose: normPose(kickPose(stance, 'extend', guard)) });
+        keys.push({ t: 0.9, pose: normPose(Object.assign({ torsoX: lean }, lower, guard)) });
+      } else {
+        keys.push({ t: 0.28, pose: normPose(kickPose(stance, 'chamber', guard)) });
+        keys.push({ t: 0.5, pose: normPose(kickPose(stance, 'extend', guard)) });
+      }
+      const startT = keys[keys.length - 1].t;
+      if (beats.length) {
+        const ts = beatTimes(beats.length);
+        beats.forEach(function (b, i) {
+          const frag = Object.assign({ torsoX: lean }, lower, b);
+          keys.push({ t: startT + (1 - startT) * ts[i], pose: normPose(frag) });
+        });
+      } else {
+        const t1 = Math.min(0.92, startT + 0.22);
+        keys.push({ t: t1, pose: normPose(Object.assign({ torsoX: lean }, lower, guard)) });
+        if (t1 < 0.999) keys.push({ t: 1, pose: normPose(Object.assign({ torsoX: lean }, lower, guard)) });
+      }
+      return keys;
+    }
+    if (isKnee) {
+      const raise = {};
+      Object.assign(raise, guardArms());
+      Object.assign(raise, legFrag('R', -102, 6, 118, 12, 0), legFrag('L', 2, 4, 6, -8, -4));
+      raise.torsoX = -4;
+      const arms = techBeats(tech, 'R');
+      if (arms.length) Object.assign(raise, arms[0]);
+      const mid = Object.assign({}, raise, legFrag('R', -72, 6, 98, 10, 0));
+      keys.push({ t: 0.45, pose: normPose(mid) });
+      keys.push({ t: 1, pose: normPose(raise) });
+      return keys;
+    }
+    const lead = leadSide(stance);
+    const lower = lowerPose(stance);
+    const lean = stanceLean(stance);
+    const beats = techBeats(tech, lead);
+    if (!beats.length) beats.push(guardArms());
+    const ts = beatTimes(beats.length);
+    beats.forEach(function (b, i) {
+      keys.push({ t: ts[i], pose: normPose(Object.assign({ torsoX: lean }, lower, b)) });
+    });
+    if (isKiai && keys.length) {
+      // 기합! 마지막 동작에서 살짝 폴짝 뛰며 강조
+      const last = keys[keys.length - 1];
+      keys.pop();
+      const prevT = keys.length ? keys[keys.length - 1].t : 0;
+      const hop = normPose(last.pose); hop.rootY = 0.14;
+      const settled = normPose(last.pose); settled.rootY = 0;
+      keys.push({ t: prevT + (last.t - prevT) * 0.55, pose: hop });
+      keys.push({ t: last.t, pose: settled });
+    }
+    return keys;
+  }
+
+  function stepDuration(stance, tech) {
+    const n = techBeats(tech, 'R').length;
+    if (tech.indexOf('두번 옆차기') >= 0) return 1800;
+    if (/두발당성|뛰어앞차기|공중 두발/.test(stance + tech)) return 1400;
+    if (stance.indexOf('차기') >= 0) return 1350;
+    if (stance === '무릎올려치기') return 950;
+    if (n >= 3) return 1250;
+    if (n === 2) return 1000;
+    return 780;
+  }
+
+  function yawForDir(dirKey) {
+    if (dirKey === 'L1' || dirKey === 'L2' || dirKey === 'L3') return Math.PI / 2;
+    if (dirKey === 'R1' || dirKey === 'R2' || dirKey === 'R3') return -Math.PI / 2;
+    if (dirKey === 'BK') return Math.PI;
+    return 0;
+  }
+  function shortestAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+  function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+  // =====================================================================
+  // 4. 3D 월드 (Three.js r128)
+  // =====================================================================
+  let THREE = null;
+  const MAT_SIZE = 8.6;
+  let renderer, scene, camera, canvasEl, stageEl;
+  let root, pelvis, torso, head;
+  let lShoulder, lElbow, lHand, rShoulder, rElbow, rHand;
+  let lHip, lKnee, lAnkle, rHip, rKnee, rAnkle, lSole, rSole;
+  let lShoeMat, rShoeMat, lSoleMat, rSoleMat, lBand, rBand;
+  let lFistMesh, lBladeMesh, rFistMesh, rBladeMesh;
+  let beltMat, glowL, glowR, destMarker, destRingMat, destFootMat, kiaiSprite, blobShadow;
+  let rScale = 1;
+
+  function coordsToWorld(c) {
+    return { x: (50 - c[0]) * 0.01 * MAT_SIZE, z: (50 - c[1]) * 0.01 * MAT_SIZE };
+  }
+
+  function makeFootprintShape(mat) {
+    // XY 평면 위 발자국 모양 (발가락이 -Y 방향)
+    const g = new THREE.Group();
+    const sole = new THREE.Mesh(new THREE.CircleGeometry(0.105, 20), mat);
+    sole.scale.set(0.72, 1.45, 1); sole.position.set(0, 0.03, 0); g.add(sole);
+    const heel = new THREE.Mesh(new THREE.CircleGeometry(0.07, 16), mat);
+    heel.scale.set(0.9, 1.0, 1); heel.position.set(0, 0.14, 0); g.add(heel);
+    const toes = [[-0.07, -0.115, 0.028], [-0.028, -0.155, 0.032], [0.02, -0.162, 0.029], [0.062, -0.148, 0.026], [0.098, -0.118, 0.022]];
+    toes.forEach(function (t) {
+      const m = new THREE.Mesh(new THREE.CircleGeometry(t[2], 12), mat);
+      m.position.set(t[0], t[1], 0); g.add(m);
+    });
+    return g;
+  }
+
+  function makeFloorTexture() {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+    const g = c.getContext('2d');
+    g.fillStyle = '#e9d0a2'; g.fillRect(0, 0, 1024, 1024);
+    for (let r = 0; r < 8; r++) for (let q = 0; q < 8; q++) {
+      g.fillStyle = ((r + q) % 2 === 0) ? 'rgba(255,248,230,0.36)' : 'rgba(150,100,40,0.10)';
+      g.fillRect(q * 128, r * 128, 128, 128);
+    }
+    g.strokeStyle = 'rgba(110,70,30,0.18)'; g.lineWidth = 3;
+    for (let i = 0; i <= 8; i++) {
+      g.beginPath(); g.moveTo(i * 128, 0); g.lineTo(i * 128, 1024); g.stroke();
+      g.beginPath(); g.moveTo(0, i * 128); g.lineTo(1024, i * 128); g.stroke();
+    }
+    g.strokeStyle = 'rgba(160,100,40,0.65)'; g.lineWidth = 14; g.strokeRect(7, 7, 1010, 1010);
+    // 王자 품새선
+    const px = function (mx) { return mx * 10.24; };
+    const py = function (my) { return my * 10.24; };
+    g.strokeStyle = 'rgba(25,90,200,0.55)'; g.lineWidth = 14; g.lineCap = 'round';
+    [20, 52, 84].forEach(function (y) { g.beginPath(); g.moveTo(px(16), py(y)); g.lineTo(px(84), py(y)); g.stroke(); });
+    g.beginPath(); g.moveTo(px(50), py(20)); g.lineTo(px(50), py(84)); g.stroke();
+    // 출발점
+    g.fillStyle = 'rgba(250,180,20,0.95)'; g.beginPath(); g.arc(px(50), py(84), 24, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#0f172a'; g.font = '900 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('출발', px(50), py(84) + 1);
+    // 방향 글자
+    g.font = '900 40px "Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+    g.fillStyle = 'rgba(25,20,10,0.8)';
+    g.fillText('▲ 앞쪽 (심사석)', px(50), 60);
+    g.fillText('▼ 뒤쪽 (시작)', px(50), 984);
+    g.save(); g.translate(44, py(52)); g.rotate(-Math.PI / 2); g.fillText('◀ 왼쪽', 0, 0); g.restore();
+    g.save(); g.translate(982, py(52)); g.rotate(Math.PI / 2); g.fillText('오른쪽 ▶', 0, 0); g.restore();
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 1;
+    tex.center.set(0.5, 0.5); tex.rotation = Math.PI; // 위에서 볼 때 앞쪽(+Z)이 화면 위로 오게 180° 회전
+    return tex;
+  }
+
+  function makeTextSprite(text) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+    const x = c.getContext('2d');
+    x.font = '900 150px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineWidth = 28; x.strokeStyle = '#ffffff'; x.strokeText(text, 256, 132);
+    const grd = x.createLinearGradient(0, 40, 0, 220);
+    grd.addColorStop(0, '#facc15'); grd.addColorStop(1, '#f43f5e');
+    x.fillStyle = grd; x.fillText(text, 256, 132);
+    const tex = new THREE.CanvasTexture(c);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+    const s = new THREE.Sprite(mat); s.scale.set(1.9, 0.95, 1);
+    return s;
+  }
+
+  function limb(len, rTop, rBot, mat) {
+    const geo = new THREE.CylinderGeometry(rTop, rBot, len, 18);
+    geo.translate(0, -len / 2, 0);
+    return new THREE.Mesh(geo, mat);
+  }
+  function ball(r, mat, sx, sy, sz) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat);
+    if (sx !== undefined) m.scale.set(sx, sy, sz);
+    return m;
+  }
+  function cube(w, h, d, mat) { return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); }
+  function stdMat(color, rough, extra) {
+    return new THREE.MeshStandardMaterial(Object.assign({ color: color, roughness: rough === undefined ? 0.7 : rough, metalness: 0.02 }, extra || {}));
+  }
+
+  function buildCharacter() {
+    const skinMat = stdMat(0xffd3ad, 0.75);
+    const dobokMat = stdMat(0xf1f4f8, 0.85);
+    const pantsMat = stdMat(0xdde4ec, 0.85);
+    const hairMat = stdMat(0x241812, 0.55);
+    const darkMat = stdMat(0x1f2937, 0.5);
+    const navyMat = stdMat(0x1e3a8a, 0.7);
+    const whiteMat = stdMat(0xffffff, 0.35);
+    const mouthMat = stdMat(0x8b3a2e, 0.6);
+    const blushMat = new THREE.MeshStandardMaterial({ color: 0xff9aa2, roughness: 0.9, transparent: true, opacity: 0.6 });
+    beltMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.55 });
+
+    root = new THREE.Group();
+    pelvis = new THREE.Group(); pelvis.position.y = 0.86; root.add(pelvis);
+    torso = new THREE.Group(); torso.position.y = 0.02; pelvis.add(torso);
+
+    // 도복 상의
+    const trunkGeo = new THREE.CylinderGeometry(0.24, 0.29, 0.48, 22);
+    trunkGeo.translate(0, 0.24, 0);
+    torso.add(new THREE.Mesh(trunkGeo, dobokMat));
+    const chestCap = ball(0.24, dobokMat, 1, 0.5, 0.85); chestCap.position.y = 0.46; torso.add(chestCap);
+
+    // V넥 깃 (남색)
+    const cL = cube(0.042, 0.30, 0.03, navyMat); cL.position.set(0.062, 0.345, 0.243); cL.rotation.z = -0.50; cL.rotation.x = -0.08; torso.add(cL);
+    const cR = cube(0.042, 0.30, 0.03, navyMat); cR.position.set(-0.062, 0.345, 0.243); cR.rotation.z = 0.50; cR.rotation.x = -0.08; torso.add(cR);
+
+    // 띠 + 매듭 + 리본 tails
+    const beltGeo = new THREE.CylinderGeometry(0.303, 0.308, 0.095, 22);
+    const belt = new THREE.Mesh(beltGeo, beltMat); belt.position.y = 0.085; torso.add(belt);
+    const knot = cube(0.115, 0.10, 0.06, beltMat); knot.position.set(0, 0.085, 0.30); torso.add(knot);
+    const knot2 = cube(0.05, 0.075, 0.04, beltMat); knot2.position.set(0, 0.085, 0.335); torso.add(knot2);
+    const tailL = cube(0.058, 0.235, 0.022, beltMat); tailL.position.set(0.052, -0.055, 0.305); tailL.rotation.z = -0.20; tailL.rotation.x = -0.10; torso.add(tailL);
+    const tailR = cube(0.058, 0.235, 0.022, beltMat); tailR.position.set(-0.052, -0.055, 0.305); tailR.rotation.z = 0.20; tailR.rotation.x = -0.10; torso.add(tailR);
+
+    // 머리
+    head = new THREE.Group(); head.position.set(0, 0.50, 0); torso.add(head);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.14, 14), skinMat); neck.position.y = 0.04; head.add(neck);
+    const headBall = ball(0.30, skinMat, 1.0, 1.02, 0.98); headBall.position.set(0, 0.32, 0.01); head.add(headBall);
+    [-1, 1].forEach(function (s) { const ear = ball(0.065, skinMat, 0.7, 1, 1); ear.position.set(s * 0.295, 0.31, 0); head.add(ear); });
+    // 머리카락 ( 윗머리 캡 + 뒷머리 + 앞머리 )
+    const capGeo = new THREE.SphereGeometry(0.323, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.56);
+    const cap = new THREE.Mesh(capGeo, hairMat); cap.position.set(0, 0.325, 0.0); cap.rotation.x = -0.34; cap.scale.set(1.01, 1.01, 1.0); head.add(cap);
+    const backHair = ball(0.27, hairMat, 1.06, 0.88, 0.82); backHair.position.set(0, 0.265, -0.075); head.add(backHair);
+    const sideHairL = ball(0.085, hairMat, 0.7, 1.5, 1.4); sideHairL.position.set(0.265, 0.36, -0.02); head.add(sideHairL);
+    const sideHairR = ball(0.085, hairMat, 0.7, 1.5, 1.4); sideHairR.position.set(-0.265, 0.36, -0.02); head.add(sideHairR);
+    const bangs = [[-0.175, 0.452, 0.200, 0.28], [-0.06, 0.487, 0.232, 0.10], [0.06, 0.487, 0.232, -0.10], [0.175, 0.452, 0.200, -0.28]];
+    bangs.forEach(function (b) { const m = ball(0.088, hairMat, 1.0, 0.72, 0.55); m.position.set(b[0], b[1], b[2]); m.rotation.z = b[3]; head.add(m); });
+    // 눈/눈썹/입/볼터치
+    [-1, 1].forEach(function (s) {
+      const eye = ball(0.053, darkMat, 0.9, 1.16, 0.55); eye.position.set(s * 0.105, 0.322, 0.262); head.add(eye);
+      const hl = ball(0.018, whiteMat, 1, 1, 1); hl.position.set(s * 0.088, 0.346, 0.293); head.add(hl);
+      const brow = cube(0.085, 0.02, 0.022, darkMat); brow.position.set(s * 0.108, 0.414, 0.262); brow.rotation.z = -s * 0.12; head.add(brow);
+      const blush = ball(0.042, blushMat, 1.25, 0.7, 0.3); blush.position.set(s * 0.19, 0.258, 0.222); blush.rotation.y = s * 0.55; head.add(blush);
+    });
+    const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.014, 8, 20, Math.PI), mouthMat);
+    mouth.position.set(0, 0.224, 0.275); mouth.rotation.z = Math.PI; head.add(mouth);
+
+    // 팔
+    function buildArm(side) {
+      const sgn = side === 'L' ? 1 : -1;
+      const sh = new THREE.Group(); sh.position.set(sgn * 0.265, 0.415, 0); torso.add(sh);
+      sh.add(ball(0.098, dobokMat));
+      sh.add(limb(0.26, 0.09, 0.078, dobokMat));
+      const el = new THREE.Group(); el.position.set(0, -0.26, 0); sh.add(el);
+      el.add(ball(0.078, dobokMat));
+      el.add(limb(0.24, 0.076, 0.064, dobokMat));
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.073, 0.073, 0.055, 16), stdMat(side === 'L' ? 0x2f7df6 : 0xef4444, 0.5));
+      band.position.y = -0.212; el.add(band);
+      const hand = new THREE.Group(); hand.position.set(0, -0.25, 0); el.add(hand);
+      const fist = ball(0.082, skinMat, 1.0, 0.95, 1.02); fist.position.set(0, -0.035, 0.005); hand.add(fist);
+      const blade = new THREE.Group();
+      const palm = cube(0.036, 0.165, 0.108, skinMat); palm.position.set(0, -0.095, 0.0); blade.add(palm);
+      const thumb = cube(0.045, 0.07, 0.05, skinMat); thumb.position.set(sgn * -0.028, -0.03, 0.05); thumb.rotation.x = 0.35; blade.add(thumb);
+      blade.visible = false; hand.add(blade);
+      return { sh: sh, el: el, hand: hand, band: band, fist: fist, blade: blade };
+    }
+    const aL = buildArm('L'), aR = buildArm('R');
+    lShoulder = aL.sh; lElbow = aL.el; lHand = aL.hand; lBand = aL.band; lFistMesh = aL.fist; lBladeMesh = aL.blade;
+    rShoulder = aR.sh; rElbow = aR.el; rHand = aR.hand; rBand = aR.band; rFistMesh = aR.fist; rBladeMesh = aR.blade;
+
+    // 다리 + 신발
+    function buildLeg(side) {
+      const sgn = side === 'L' ? 1 : -1;
+      const hip = new THREE.Group(); hip.position.set(sgn * 0.135, -0.02, 0); pelvis.add(hip);
+      hip.add(ball(0.122, pantsMat));
+      hip.add(limb(0.36, 0.12, 0.10, pantsMat));
+      const knee = new THREE.Group(); knee.position.set(0, -0.36, 0); hip.add(knee);
+      knee.add(ball(0.10, pantsMat));
+      knee.add(limb(0.34, 0.10, 0.088, pantsMat));
+      const ankle = new THREE.Group(); ankle.position.set(0, -0.34, 0); knee.add(ankle);
+      const shoeMat = stdMat(0xfafafa, 0.5);
+      const soleMat = stdMat(0xd4d4d8, 0.8);
+      const shoe = ball(0.105, shoeMat, 0.80, 0.58, 1.62); shoe.position.set(0, -0.05, 0.085); ankle.add(shoe);
+      const toe = ball(0.078, shoeMat, 0.88, 0.62, 0.95); toe.position.set(0, -0.052, 0.205); ankle.add(toe);
+      const sole = cube(0.16, 0.032, 0.32, soleMat); sole.position.set(0, -0.094, 0.085); ankle.add(sole);
+      const marker = new THREE.Object3D(); marker.position.set(0, -0.108, 0.085); ankle.add(marker);
+      return { hip: hip, knee: knee, ankle: ankle, marker: marker, shoeMat: shoeMat, soleMat: soleMat };
+    }
+    const lL = buildLeg('L'), lR = buildLeg('R');
+    lHip = lL.hip; lKnee = lL.knee; lAnkle = lL.ankle; lSole = lL.marker; lShoeMat = lL.shoeMat; lSoleMat = lL.soleMat;
+    rHip = lR.hip; rKnee = lR.knee; rAnkle = lR.ankle; rSole = lR.marker; rShoeMat = lR.shoeMat; rSoleMat = lR.soleMat;
+
+    // 기합 스프라이트 (머리 위)
+    kiaiSprite = makeTextSprite('야압!');
+    kiaiSprite.position.set(0, 2.45, 0);
+    kiaiSprite.visible = false;
+    root.add(kiaiSprite);
+
+    scene.add(root);
+  }
+
+  function buildFloor() {
+    const floorMat = new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughness: 0.92, metalness: 0.0 });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(MAT_SIZE, MAT_SIZE), floorMat);
+    floor.rotation.x = -Math.PI / 2; scene.add(floor);
+    const skirt = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), stdMat(0xcbb083, 1.0));
+    skirt.rotation.x = -Math.PI / 2; skirt.position.y = -0.02; scene.add(skirt);
+
+    // 발 밑 색깔 발광 (왼발 파랑 / 오른발 빨강)
+    const glowGeo = new THREE.CircleGeometry(0.22, 26);
+    glowL = new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({ color: 0x2f7df6, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }));
+    glowL.rotation.x = -Math.PI / 2; glowL.scale.set(0.82, 1.45, 1); glowL.position.y = 0.012; scene.add(glowL);
+    glowR = new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }));
+    glowR.rotation.x = -Math.PI / 2; glowR.scale.set(0.82, 1.45, 1); glowR.position.y = 0.012; scene.add(glowR);
+
+    // 이동 목표 발자국 + 링
+    destRingMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+    destFootMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false });
+    destMarker = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.55, 40), destRingMat);
+    ring.rotation.x = -Math.PI / 2; destMarker.add(ring);
+    const fp = makeFootprintShape(destFootMat);
+    fp.rotation.x = -Math.PI / 2; fp.position.set(0, 0.012, 0.03);
+    destMarker.add(fp);
+    destMarker.position.y = 0.02;
+    scene.add(destMarker);
+
+    // 캐릭터 그림자
+    blobShadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 28), new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.15, depthWrite: false }));
+    blobShadow.rotation.x = -Math.PI / 2; blobShadow.position.y = 0.007; scene.add(blobShadow);
+  }
+
+  // =====================================================================
+  // 5. 포즈 적용 + 자동 접지(서기 높이 자동 계산)
+  // =====================================================================
+  let V1 = null, V2 = null;
+  function applyPose(p, rx, rz, ryaw) {
+    root.position.set(rx, 0, rz);
+    root.rotation.y = ryaw;
+    torso.rotation.set(p.torsoX * D, p.torsoY * D, p.torsoZ * D);
+    head.rotation.set(p.headX * D, p.headY * D, p.headZ * D);
+    lShoulder.rotation.set(p.lShX * D, p.lShY * D, p.lShZ * D);
+    lElbow.rotation.set(p.lElX * D, p.lElY * D, p.lElZ * D);
+    lHand.rotation.set(p.lWrX * D, 0, p.lWrZ * D);
+    rShoulder.rotation.set(p.rShX * D, p.rShY * D, p.rShZ * D);
+    rElbow.rotation.set(p.rElX * D, p.rElY * D, p.rElZ * D);
+    rHand.rotation.set(p.rWrX * D, 0, p.rWrZ * D);
+    const lOpen = p.lOpen > 0.5, rOpen = p.rOpen > 0.5;
+    lFistMesh.visible = !lOpen; lBladeMesh.visible = lOpen;
+    rFistMesh.visible = !rOpen; rBladeMesh.visible = rOpen;
+    lHip.rotation.set(p.lHipX * D, p.lHipY * D, p.lHipZ * D);
+    rHip.rotation.set(p.rHipX * D, p.rHipY * D, p.rHipZ * D);
+    lKnee.rotation.set(p.lKneeX * D, 0, 0);
+    rKnee.rotation.set(p.rKneeX * D, 0, 0);
+    lAnkle.rotation.set(p.lAnkleX * D, 0, p.lAnkleZ * D);
+    rAnkle.rotation.set(p.rAnkleX * D, 0, p.rAnkleZ * D);
+
+    // 자동 접지: 가장 낮은 발바닥이 바닥(y=0)에 닿도록 골반 높이 보정
+    pelvis.position.y = 0.86;
+    root.updateMatrixWorld(true);
+    lSole.getWorldPosition(V1);
+    rSole.getWorldPosition(V2);
+    const groundedY = 0.86 - Math.min(V1.y, V2.y);
+    if (p.air > 0.001) pelvis.position.y = groundedY * (1 - p.air) + p.airPelvis * p.air;
+    else pelvis.position.y = groundedY;
+    root.position.y = p.rootY || 0;
+    root.updateMatrixWorld(true);
+  }
+
+  // =====================================================================
+  // 6. 상태 & 카메라
+  // =====================================================================
+  let curChIdx = 0;
+  let curCh = POOMSAE[0];
+  let curCoords = computeCoords(curCh.steps);
+  let stepIdx = 0;
+  let curPose = null;
+  let standPose = null;
+  const disp = { x: 0, z: 0, yaw: 0 };
+  let anim = { keys: [], from: null, rootFrom: null, rootTo: null, start: 0, dur: 800, active: false };
+  let autoOn = false, autoTimer = null;
+  let colorMode = true;
+
+  const camD = { az: Math.PI, phi: 1.02, r: 6.4, tx: 0, ty: 1.0, tz: 0 };
+  const camC = { az: Math.PI, phi: 1.02, r: 6.4, tx: 0, ty: 1.0, tz: 0 };
+  let viewMode = 'follow';
+
+  const BELT_COLORS = { 1: '#e5e7eb', 2: '#facc15', 3: '#22c55e', 4: '#38bdf8', 5: '#2563eb', 6: '#ef4444', 7: '#dc2626', 8: '#1f2937' };
+  const BELT_NAMES = { 1: '흰띠', 2: '노란띠', 3: '초록띠', 4: '하늘띠', 5: '파란띠', 6: '빨간띠', 7: '빨간띠', 8: '검정띠' };
+
+  function setBelt(id) {
+    const col = BELT_COLORS[id] || '#ffffff';
+    beltMat.color.set(col);
+    const dot = document.getElementById('beltDot');
+    if (dot) dot.style.background = col;
+    document.getElementById('beltName').textContent = BELT_NAMES[id] || '';
+  }
+
+  function buildDots() {
+    const dots = document.getElementById('stepDots');
+    dots.innerHTML = '';
+    curCh.steps.forEach(function (st, i) {
+      const d = document.createElement('button');
+      d.className = 'dot' + (st[4] ? ' is-kiai' : '');
+      d.textContent = String(i + 1);
+      d.onclick = function () { stopAuto(); goToStep(i, true, true); };
+      dots.appendChild(d);
+    });
+  }
+
+  function renderStepInfo(s, idx) {
+    const dm = DIR_META[s[0]] || DIR_META.F1;
+    const easy = getEasyInfo(s[1], s[2]);
+    document.getElementById('stepNum').textContent = (idx + 1) + ' / ' + curCh.steps.length;
+    document.getElementById('stepDirChip').textContent = dm.arrow + ' ' + dm.dir;
+    document.getElementById('easyTitle').textContent = easy.icon + ' ' + easy.title;
+    document.getElementById('easyDesc').textContent = easy.tip;
+    document.getElementById('formalStance').textContent = s[1];
+    document.getElementById('formalMove').textContent = s[2];
+    document.getElementById('mapTip').textContent = '팁: ' + s[3];
+    document.getElementById('kidHint').textContent = kidHint(s[1], s[2]);
+    const dots = document.getElementById('stepDots');
+    Array.prototype.forEach.call(dots.children, function (d, i) {
+      d.className = 'dot' + (curCh.steps[i][4] ? ' is-kiai' : '') + (i === idx ? ' current' : i < idx ? ' done' : '');
+    });
+  }
+
+  function updateDestMarker(s, w, yaw) {
+    destMarker.position.set(w.x, 0.02, w.z);
+    destMarker.rotation.y = yaw;
+    let col = 0xfacc15;
+    if (s[1].indexOf('왼') >= 0) col = 0x2f7df6;
+    if (s[1].indexOf('오른') >= 0) col = 0xef4444;
+    destRingMat.color.setHex(col);
+    destFootMat.color.setHex(col);
+  }
+
+  function goToStep(idx, speak, fromPrev) {
+    stepIdx = idx;
+    const s = curCh.steps[idx];
+    const w = coordsToWorld(curCoords[idx]);
+    const yaw = yawForDir(s[0]);
+    let fromRoot;
+    if (fromPrev && idx > 0) {
+      const pStep = curCh.steps[idx - 1];
+      const pw = coordsToWorld(curCoords[idx - 1]);
+      fromRoot = { x: pw.x, z: pw.z, yaw: yawForDir(pStep[0]) };
+      const pk = buildStepKeyframes(pStep[1], pStep[2], !!pStep[4]);
+      anim.from = pk[pk.length - 1].pose;
+    } else {
+      fromRoot = { x: disp.x, z: disp.z, yaw: disp.yaw };
+      anim.from = curPose;
+    }
+    anim.rootFrom = fromRoot;
+    anim.rootTo = { x: w.x, z: w.z, yaw: yaw };
+    anim.keys = buildStepKeyframes(s[1], s[2], !!s[4]);
+    anim.start = (window.performance && performance.now) ? performance.now() : Date.now();
+    anim.dur = stepDuration(s[1], s[2]) / speed;
+    anim.active = true;
+    renderStepInfo(s, idx);
+    updateDestMarker(s, w, yaw);
+    if (speak) playStepVoice(s[0], s[1], s[2], !!s[4]);
+  }
+
+  function stopAuto() {
+    autoOn = false;
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    document.getElementById('btnAutoPlay').textContent = '▶ 자동 재생';
+  }
+  function startAuto() {
+    autoOn = true;
+    document.getElementById('btnAutoPlay').textContent = '⏸ 일시정지';
+    unlockAudio();
+    if (!anim.active) goToStep(stepIdx, true, stepIdx > 0);
+    autoTimer = setInterval(function () {
+      if (!autoOn) return;
+      if (anim.active) return;
+      const pause = 1150 / speed;
+      if (performance.now() - (anim.start + anim.dur) < pause) return;
+      if (stepIdx < curCh.steps.length - 1) goToStep(stepIdx + 1, true, true);
+      else { stopAuto(); playVoiceClip('finish', false); }
+    }, 120);
+  }
+
+  function selectChapter(i) {
+    stopAuto();
+    stopVoice();
+    curChIdx = i;
+    curCh = POOMSAE[i];
+    curCoords = computeCoords(curCh.steps);
+    const box = document.getElementById('chapters');
+    Array.prototype.forEach.call(box.children, function (b, k) { b.classList.toggle('active', k === i); });
+    document.getElementById('learnTitle').textContent = curCh.name;
+    document.getElementById('learnMeta').textContent = curCh.symbol + ' · ' + curCh.steps.length + '품 · ' + curCh.meaning;
+    setBelt(curCh.id);
+    // 시작 자리로 리셋
+    const st = coordsToWorld([50, 84]);
+    disp.x = st.x; disp.z = st.z; disp.yaw = 0;
+    curPose = normPose(standPose);
+    applyPose(curPose, disp.x, disp.z, disp.yaw);
+    buildDots();
+    goToStep(0, true, false);
+  }
+
+  // =====================================================================
+  // 7. 카메라 · 입력(드래그/핀치/휠)
+  // =====================================================================
+  function setViewButtons(activeName) {
+    const box = document.getElementById('viewRow');
+    Array.prototype.forEach.call(box.querySelectorAll('.vbtn'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-view') === activeName);
+    });
+  }
+  function setView(mode) {
+    viewMode = mode;
+    setViewButtons(mode);
+  }
+
+  let dirBadges = [];
+  function updateDirBadges() {
+    const dist = viewMode === 'top' ? 4.3 : 1.7;
+    for (let i = 0; i < dirBadges.length; i++) {
+      const b = dirBadges[i];
+      V1.set(camC.tx + b.v.x * dist, 0.2, camC.tz + b.v.z * dist);
+      V1.project(camera);
+      const px = V1.x * 0.5 + 0.5, py = -V1.y * 0.5 + 0.5;
+      const inView = V1.z < 1 && px > 0.06 && px < 0.94 && py > 0.08 && py < 0.92;
+      const centerBlock = (px > 0.20 && px < 0.80 && py > 0.28 && py < 0.82);
+      if (!inView || centerBlock) { b.el.style.display = 'none'; continue; }
+      b.el.style.display = '';
+      b.el.style.left = (Math.max(0.12, Math.min(0.88, px)) * 100) + '%';
+      b.el.style.top = (Math.max(0.09, Math.min(0.80, py)) * 100) + '%';
+    }
+  }
+
+  function updateCamera(dt) {
+    const aspect = camera.aspect || 1;
+    if (viewMode === 'follow') {
+      camD.az = disp.yaw + Math.PI; camD.phi = 1.04; camD.r = 4.8 * rScale;
+      camD.tx = disp.x; camD.ty = 0.98; camD.tz = disp.z;
+    } else if (viewMode === 'front') {
+      camD.az = 0; camD.phi = 1.06; camD.r = 4.6 * rScale;
+      camD.tx = disp.x; camD.ty = 0.98; camD.tz = disp.z;
+    } else if (viewMode === 'side') {
+      camD.az = disp.yaw + Math.PI / 2; camD.phi = 1.18; camD.r = 4.6 * rScale;
+      camD.tx = disp.x; camD.ty = 0.98; camD.tz = disp.z;
+    } else if (viewMode === 'top') {
+      camD.az = Math.PI; camD.phi = 0.10;
+      camD.r = Math.max(13.5, 4.7 / (0.384 * aspect));
+      camD.tx = 0; camD.ty = 0.2; camD.tz = -0.1;
+    } else { // free
+      camD.tx = disp.x; camD.ty = 1.0; camD.tz = disp.z;
+    }
+    const k = 1 - Math.exp(-8 * dt);
+    camC.az += shortestAngle(camD.az - camC.az) * k;
+    camC.phi += (camD.phi - camC.phi) * k;
+    camC.r += (camD.r - camC.r) * k;
+    camC.tx += (camD.tx - camC.tx) * k;
+    camC.ty += (camD.ty - camC.ty) * k;
+    camC.tz += (camD.tz - camC.tz) * k;
+    const sp = Math.sin(camC.phi), cp = Math.cos(camC.phi);
+    camera.position.set(
+      camC.tx + camC.r * sp * Math.sin(camC.az),
+      camC.ty + camC.r * cp,
+      camC.tz + camC.r * sp * Math.cos(camC.az)
+    );
+    camera.lookAt(camC.tx, camC.ty, camC.tz);
+    updateDirBadges();
+  }
+
+  function enterFreeFromCurrent() {
+    if (viewMode === 'free') return;
+    viewMode = 'free';
+    camD.az = camC.az; camD.phi = camC.phi; camD.r = camC.r;
+    setViewButtons('');
+  }
+
+  function bindCanvasInput() {
+    const ptrs = {};
+    let ptrCount = 0;
+    let lastPinch = 0;
+    function dist2() {
+      const arr = [];
+      for (const id in ptrs) arr.push(ptrs[id]);
+      return arr.length >= 2 ? Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y) : 0;
+    }
+    canvasEl.addEventListener('pointerdown', function (e) {
+      ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+      ptrCount++;
+      try { canvasEl.setPointerCapture(e.pointerId); } catch (err) {}
+      if (ptrCount === 2) lastPinch = dist2();
+    });
+    canvasEl.addEventListener('pointermove', function (e) {
+      const prev = ptrs[e.pointerId];
+      if (!prev) return;
+      const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+      ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (ptrCount === 1) {
+        enterFreeFromCurrent();
+        camD.az -= dx * 0.0065;
+        camD.phi = Math.max(0.08, Math.min(1.5, camD.phi - dy * 0.005));
+      } else if (ptrCount >= 2) {
+        const d = dist2();
+        if (lastPinch > 0 && d > 0) {
+          enterFreeFromCurrent();
+          camD.r = Math.max(3.2, Math.min(18, camD.r * lastPinch / d));
+        }
+        lastPinch = d;
+      }
+    });
+    function up(e) {
+      if (ptrs[e.pointerId]) { delete ptrs[e.pointerId]; ptrCount = Math.max(0, ptrCount - 1); }
+      lastPinch = ptrCount >= 2 ? dist2() : 0;
+    }
+    canvasEl.addEventListener('pointerup', up);
+    canvasEl.addEventListener('pointercancel', up);
+    canvasEl.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      enterFreeFromCurrent();
+      camD.r = Math.max(3.2, Math.min(18, camD.r * (1 + e.deltaY * 0.0012)));
+    }, { passive: false });
+  }
+
+  // =====================================================================
+  // 8. 메인 루프
+  // =====================================================================
+  let lastFrame = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000 || 0.016));
+    lastFrame = now;
+
+    if (anim.active) {
+      let u = Math.min(1, (now - anim.start) / anim.dur);
+      if (typeof window.__freezeU === 'number') u = Math.max(0, Math.min(1, window.__freezeU));
+      const e = easeInOutCubic(u);
+      disp.x = anim.rootFrom.x + (anim.rootTo.x - anim.rootFrom.x) * e;
+      disp.z = anim.rootFrom.z + (anim.rootTo.z - anim.rootFrom.z) * e;
+      // 방향 전환(발돋움 회전)은 동작 앞부분에서 먼저 끝내고, 차기·지르기는 새 방향에서 나오게
+      const yu = easeOutCubic(Math.min(1, u / 0.42));
+      disp.yaw = anim.rootFrom.yaw + shortestAngle(anim.rootTo.yaw - anim.rootFrom.yaw) * yu;
+      const keys = anim.keys;
+      let prev = anim.from, prevT = 0;
+      let cur = keys[keys.length - 1].pose, curT = keys[keys.length - 1].t;
+      for (let i = 0; i < keys.length; i++) {
+        if (u <= keys[i].t) { cur = keys[i].pose; curT = keys[i].t; break; }
+        prev = keys[i].pose; prevT = keys[i].t;
+      }
+      const span = curT - prevT;
+      const lt = span > 1e-6 ? Math.max(0, Math.min(1, (u - prevT) / span)) : 1;
+      curPose = lerpPose(prev, cur, easeOutCubic(lt));
+      if (u >= 1) { anim.active = false; curPose = keys[keys.length - 1].pose; }
+    }
+
+    applyPose(curPose, disp.x, disp.z, disp.yaw);
+
+    if (colorMode) {
+      lSole.getWorldPosition(V1); glowL.position.x = V1.x; glowL.position.z = V1.z;
+      rSole.getWorldPosition(V2); glowR.position.x = V2.x; glowR.position.z = V2.z;
+    }
+    blobShadow.position.x = disp.x; blobShadow.position.z = disp.z;
+    const shScale = 1 - Math.min(0.4, (curPose.air || 0) * 0.3);
+    blobShadow.scale.set(shScale, shScale, 1);
+    destMarker.scale.setScalar(1 + 0.07 * Math.sin(now * 0.005));
+
+    // 기합 연출
+    const s = curCh.steps[stepIdx];
+    const isK = !!(s && s[4]);
+    if (!isK) {
+      if (kiaiSprite.visible) kiaiSprite.visible = false;
+      document.getElementById('kiaiBadge').classList.add('hidden');
+    } else {
+      const u = anim.active ? Math.min(1, (now - anim.start) / anim.dur) : 1;
+      const show = u > 0.42;
+      kiaiSprite.visible = show;
+      document.getElementById('kiaiBadge').classList.toggle('hidden', !show);
+      if (show) {
+        const pop = 1 + 0.12 * Math.sin(now * 0.008);
+        kiaiSprite.scale.set(1.9 * pop, 0.95 * pop, 1);
+        kiaiSprite.position.y = 2.45 + 0.06 * Math.sin(now * 0.006);
+      }
+    }
+
+    // 도착 후에는 목표 발자국 링을 은은하게
+    const dop = anim.active ? 1 : 0.32;
+    destRingMat.opacity = 0.85 * dop;
+    destFootMat.opacity = 0.92 * dop;
+
+    updateCamera(dt);
+    renderer.render(scene, camera);
+  }
+
+  // =====================================================================
+  // 9. 초기화 & UI 연결
+  // =====================================================================
+  function setColorMode(on) {
+    colorMode = on;
+    lShoeMat.color.setHex(on ? 0x2f7df6 : 0xfafafa);
+    lSoleMat.color.setHex(on ? 0x1d4ed8 : 0xd4d4d8);
+    rShoeMat.color.setHex(on ? 0xef4444 : 0xfafafa);
+    rSoleMat.color.setHex(on ? 0xb91c1c : 0xd4d4d8);
+    lBand.visible = on; rBand.visible = on;
+    glowL.visible = on; glowR.visible = on;
+    const b = document.getElementById('btnColorMode');
+    b.classList.toggle('btn-color-on', on);
+    b.textContent = on ? '🔵🔴 색깔 발바닥 ON' : '⚪⚪ 색깔 발바닥 OFF';
+    document.getElementById('legend').style.opacity = on ? '1' : '0.35';
+  }
+
+  function initAll() {
+    canvasEl = document.getElementById('c3d');
+    stageEl = document.getElementById('stage');
+    V1 = new THREE.Vector3(); V2 = new THREE.Vector3();
+
+    renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x000000, 0);
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(42, 1, 0.1, 150);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xdcc8a6, 0.52));
+    const dl = new THREE.DirectionalLight(0xfff2d8, 0.56); dl.position.set(4, 9, 6); scene.add(dl);
+    const dl2 = new THREE.DirectionalLight(0xdbeafe, 0.16); dl2.position.set(-5, 5, -6); scene.add(dl2);
+    scene.fog = new THREE.Fog(0xd9ecff, 12, 34);
+
+    buildFloor();
+    buildCharacter();
+    bindCanvasInput();
+    dirBadges = [
+      { el: document.getElementById('dirFront'), v: { x: 0, z: 1 } },
+      { el: document.getElementById('dirBack'), v: { x: 0, z: -1 } },
+      { el: document.getElementById('dirLeft'), v: { x: 1, z: 0 } },
+      { el: document.getElementById('dirRight'), v: { x: -1, z: 0 } }
+    ];
+
+    standPose = normPose(lowerPose('나란히서기'));
+    curPose = normPose(standPose);
+    const st = coordsToWorld([50, 84]);
+    disp.x = st.x; disp.z = st.z; disp.yaw = 0;
+
+    // 챕터 버튼
+    const chBox = document.getElementById('chapters');
+    POOMSAE.forEach(function (ch, i) {
+      const b = document.createElement('button');
+      b.className = 'ch-btn' + (i === 0 ? ' active' : '');
+      const t = document.createElement('div'); t.className = 'ch-title'; t.textContent = ch.name;
+      const sub = document.createElement('div'); sub.className = 'ch-sub'; sub.textContent = ch.badge;
+      b.appendChild(t); b.appendChild(sub);
+      b.onclick = function () { selectChapter(i); };
+      chBox.appendChild(b);
+    });
+
+    // 시점 버튼
+    Array.prototype.forEach.call(document.getElementById('viewRow').querySelectorAll('.vbtn'), function (b) {
+      b.onclick = function () { setView(b.getAttribute('data-view')); };
+    });
+    document.getElementById('btnColorMode').onclick = function () { setColorMode(!colorMode); };
+
+    // 재생 컨트롤
+    document.getElementById('btnPrevStep').onclick = function () {
+      stopAuto();
+      const n = curCh.steps.length;
+      goToStep((stepIdx - 1 + n) % n, true, true);
+    };
+    document.getElementById('btnNextStep').onclick = function () {
+      stopAuto();
+      goToStep((stepIdx + 1) % curCh.steps.length, true, true);
+    };
+    document.getElementById('btnReplay').onclick = function () {
+      stopAuto();
+      goToStep(stepIdx, true, stepIdx > 0);
+    };
+    document.getElementById('btnAutoPlay').onclick = function () {
+      if (autoOn) stopAuto(); else startAuto();
+    };
+    document.getElementById('btnSpeakNow').onclick = function () {
+      const s = curCh.steps[stepIdx];
+      playStepVoice(s[0], s[1], s[2], !!s[4]);
+    };
+    document.getElementById('btnEasyVoice').onclick = function (e) {
+      easyVoice = !easyVoice;
+      e.currentTarget.textContent = easyVoice ? '😊 쉬운 말' : '🥋 정식 용어';
+      stopVoice();
+      updateDiag();
+      const s = curCh.steps[stepIdx];
+      playStepVoice(s[0], s[1], s[2], !!s[4]);
+    };
+    document.getElementById('btnVoiceToggle').onclick = function (e) {
+      voiceOn = !voiceOn;
+      e.currentTarget.textContent = voiceOn ? '🎙 음성 ON' : '🔇 음성 OFF';
+      if (!voiceOn) stopVoice();
+    };
+    Array.prototype.forEach.call(document.getElementById('speedGroup').querySelectorAll('.speed-btn'), function (b) {
+      b.onclick = function () {
+        speed = Number(b.getAttribute('data-spd')) || 1.0;
+        Array.prototype.forEach.call(document.getElementById('speedGroup').querySelectorAll('.speed-btn'), function (x) {
+          x.classList.toggle('active', x === b);
+        });
+      };
+    });
+    document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+    document.addEventListener('click', unlockAudio, { once: true });
+
+    function onResize() {
+      const w = stageEl.clientWidth, h = stageEl.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      rScale = Math.max(1, 0.90 / camera.aspect);
+    }
+    window.addEventListener('resize', onResize);
+    if (window.ResizeObserver) { new ResizeObserver(onResize).observe(stageEl); }
+    onResize();
+
+    // 초기 챕터 셋업
+    document.getElementById('learnTitle').textContent = curCh.name;
+    document.getElementById('learnMeta').textContent = curCh.symbol + ' · ' + curCh.steps.length + '품 · ' + curCh.meaning;
+    setBelt(curCh.id);
+    setColorMode(true);
+    buildDots();
+    applyPose(curPose, disp.x, disp.z, disp.yaw);
+    goToStep(0, false, false);
+
+    document.getElementById('loading').classList.add('hidden');
+    requestAnimationFrame(frame);
+    updateDiag();
+  }
+
+  function ensureThree() {
+    if (window.THREE) return Promise.resolve(window.THREE);
+    const urls = [
+      'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+      'https://unpkg.com/three@0.128.0/build/three.min.js',
+      'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'
+    ];
+    return new Promise(function (resolve, reject) {
+      let i = 0;
+      function tryNext() {
+        if (i >= urls.length) { reject(new Error('three.js load failed')); return; }
+        const s = document.createElement('script');
+        s.src = urls[i++];
+        s.onload = function () { if (window.THREE) resolve(window.THREE); else tryNext(); };
+        s.onerror = function () { tryNext(); };
+        document.head.appendChild(s);
+      }
+      tryNext();
+    });
+  }
+
+  ensureThree().then(function (T) {
+    THREE = T;
+    // THREE 로드 후 임시 벡터 생성 (상단 선언 정리)
+    try { initAll(); } catch (err) {
+      window.__psErrors.push('init: ' + (err && err.message ? err.message : err));
+      document.getElementById('loading').innerHTML = '⚠️ 3D 화면을 준비하지 못했어요.<br><a href="poomsae.html" style="color:#fde047">2D 품새로 보기</a>';
+    }
+  }).catch(function () {
+    document.getElementById('loading').innerHTML = '⚠️ 3D 라이브러리를 불러오지 못했어요.<br>인터넷 연결을 확인하거나 <a href="poomsae.html" style="color:#fde047">2D 품새로 보기</a>를 눌러 주세요.';
+  });
+})();
+</script>
+</body>
+</html>
