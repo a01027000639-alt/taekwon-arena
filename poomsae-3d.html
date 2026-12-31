@@ -117,6 +117,15 @@
   .color-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
   .hint-text { font-size: 11px; color: var(--muted); font-weight: 700; }
 
+  /* Mascot character selector */
+  .char-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+  .cbtn {
+    border: 1px solid var(--line); background: #0b1220; color: #cbd5e1;
+    border-radius: 12px; padding: 8px 4px; font-weight: 800; font-size: 12px; cursor: pointer; white-space: nowrap;
+  }
+  .cbtn.active { background: linear-gradient(135deg, #facc15, #f59e0b); color: #111827; border-color: transparent; box-shadow: 0 0 14px rgba(250,204,21,0.28); }
+  @media (max-width: 380px) { .cbtn { font-size: 11px; padding: 7px 2px; } }
+
   /* Buttons */
   .btn {
     border: 1px solid var(--line); background: var(--card-2); color: var(--text);
@@ -165,7 +174,7 @@
   <header>
     <div class="brand">
       <span class="badge">TK ARENA</span>
-      <span>🧍 3D 품새 캐릭터</span>
+      <span id="charTitle">🐯 3D 품새 캐릭터</span>
     </div>
     <a class="link-pill" href="poomsae.html">📖 2D로 보기</a>
   </header>
@@ -200,6 +209,12 @@
       <button class="vbtn" data-view="front">👀 앞에서 보기</button>
       <button class="vbtn" data-view="side">📐 옆에서 보기</button>
       <button class="vbtn" data-view="top">🗺 위에서 보기</button>
+    </div>
+    <div class="char-row" id="charRow" role="group" aria-label="캐릭터 선택">
+      <button class="cbtn active" data-char="tiger">🐯 호랑이</button>
+      <button class="cbtn" data-char="rabbit">🐰 토끼</button>
+      <button class="cbtn" data-char="dragon">🐲 용</button>
+      <button class="cbtn" data-char="robot">🤖 로봇</button>
     </div>
     <div class="color-row">
       <button class="btn btn-sm btn-color-on" id="btnColorMode">🔵🔴 색깔 발바닥 ON</button>
@@ -1220,6 +1235,7 @@
   let lShoeMat, rShoeMat, lSoleMat, rSoleMat, lBand, rBand;
   let lFistMesh, lBladeMesh, rFistMesh, rBladeMesh;
   let beltMat, glowL, glowR, destMarker, destRingMat, destFootMat, kiaiSprite, blobShadow;
+  let mascotHeads = {}, mascotTails = {}, mascotTailCur = null, skinMatRef = null, curCharKind = 'tiger';
   let rScale = 1;
 
   function coordsToWorld(c) {
@@ -1309,6 +1325,365 @@
     return new THREE.MeshStandardMaterial(Object.assign({ color: color, roughness: rough === undefined ? 0.7 : rough, metalness: 0.02 }, extra || {}));
   }
 
+  // =====================================================================
+  // 4-1. TK ARENA 마스코트 4종 (🐯 호랑이 · 🐰 토끼 · 🐲 용 · 🤖 로봇)
+  //      head 그룹에 들어가는 머리 + pelvis 뒤에 달리는 꼬리를 절차적으로 만든다
+  // =====================================================================
+  const CHAR_KEYS = ['tiger', 'rabbit', 'dragon', 'robot'];
+  const CHAR_ICON = { tiger: '\uD83D\uDC2F', rabbit: '\uD83D\uDC30', dragon: '\uD83D\uDC32', robot: '\uD83E\uDD16' };
+  const CHAR_SKIN = { tiger: 0xffb066, rabbit: 0xfff1e0, dragon: 0x7fe7d2, robot: 0xcfd8e3 };
+
+  function cone(r, h, mat, segs) { return new THREE.Mesh(new THREE.ConeGeometry(r, h, segs || 12), mat); }
+
+  // 구(球) 표면의 (dx,dy,dz) 방향에 바깥을 향하도록 배치 (+z 가 바깥)
+  function orientOut(mesh, cx, cy, cz, R, dx, dy, dz) {
+    const len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+    const nx = dx / len, ny = dy / len, nz = dz / len;
+    mesh.position.set(cx + nx * R, cy + ny * R, cz + nz * R);
+    mesh.rotation.order = 'YXZ';
+    mesh.rotation.y = Math.atan2(nx, nz);
+    mesh.rotation.x = -Math.asin(Math.max(-1, Math.min(1, ny)));
+    return mesh;
+  }
+
+  function makeRoundedBoxGeo(w, h, d, r, bevel) {
+    const s = new THREE.Shape();
+    const x = -w / 2, y = -h / 2;
+    s.moveTo(x + r, y);
+    s.lineTo(x + w - r, y);
+    s.quadraticCurveTo(x + w, y, x + w, y + r);
+    s.lineTo(x + w, y + h - r);
+    s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    s.lineTo(x + r, y + h);
+    s.quadraticCurveTo(x, y + h, x, y + h - r);
+    s.lineTo(x, y + r);
+    s.quadraticCurveTo(x, y, x + r, y);
+    const geo = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 10 });
+    geo.translate(0, 0, -d / 2);
+    return geo;
+  }
+
+  function addMascotNeck(g, color, rough) {
+    const n = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.14, 14), stdMat(color, rough === undefined ? 0.75 : rough));
+    n.position.y = 0.04; g.add(n);
+  }
+
+  // 큰 반짝이는 눈 2개 (어두운 눈동자 + 흰 하이라이트 2개)
+  function addSparkleEyes(g, o) {
+    o = o || {};
+    const ex = o.x === undefined ? 0.105 : o.x;
+    const ey = o.y === undefined ? 0.345 : o.y;
+    const ez = o.z === undefined ? 0.274 : o.z;
+    const er = o.size || 0.056;
+    const mat = o.mat || stdMat(0x1f2937, 0.42);
+    const hlMat = stdMat(0xffffff, 0.2);
+    [-1, 1].forEach(function (s) {
+      if (o.patch) {
+        const patch = ball(er * 1.5, o.patch, 0.92, 1.05, 0.32);
+        patch.position.set(s * ex, ey, ez - 0.014); g.add(patch);
+      }
+      const eye = ball(er, mat, 0.94, 1.14, 0.55);
+      eye.position.set(s * ex, ey, ez); g.add(eye);
+      const hl = ball(er * 0.38, hlMat, 1, 1, 1);
+      hl.position.set(s * (ex - er * 0.34), ey + er * 0.42, ez + er * 0.40); g.add(hl);
+      const hl2 = ball(er * 0.18, hlMat, 1, 1, 1);
+      hl2.position.set(s * (ex + er * 0.36), ey - er * 0.34, ez + er * 0.38); g.add(hl2);
+    });
+  }
+
+  function addMascotBlush(g, x, y, z, mat, r) {
+    [-1, 1].forEach(function (s) {
+      const b = ball(r || 0.046, mat, 1.3, 0.72, 0.3);
+      b.position.set(s * x, y, z); b.rotation.y = s * 0.55; g.add(b);
+    });
+  }
+
+  // 입: 작은 U자 2개(ω 모양)
+  function addMascotSmile(g, x, y, z, mat, r, tube) {
+    const rr = r || 0.032;
+    [-1, 1].forEach(function (s) {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(rr, tube || 0.010, 8, 16, Math.PI * 0.92), mat);
+      m.position.set((x || 0) + s * rr * 1.06, y, z);
+      m.rotation.z = Math.PI - s * 0.16;
+      g.add(m);
+    });
+  }
+
+  function addStripe(g, C, R, dx, dy, dz, w, h, mat) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.032), mat);
+    orientOut(m, C.x, C.y, C.z, R * 0.985, dx, dy, dz);
+    g.add(m);
+  }
+
+  // ---------- 🐯 호랑이 (기본) ----------
+  function buildTigerHead() {
+    const g = new THREE.Group();
+    const orange = stdMat(0xfb923c, 0.72);
+    const cream = stdMat(0xfff3e0, 0.8);
+    const pink = stdMat(0xff8fa3, 0.55);
+    const stripe = stdMat(0x2a1a12, 0.6);
+    const mouthMat = stdMat(0x5b2a1f, 0.6);
+    addMascotNeck(g, 0xfb923c, 0.75);
+    const C = { x: 0, y: 0.32, z: 0.01 }, R = 0.31;
+    const hb = ball(R, orange, 1.0, 1.0, 0.98); hb.position.set(C.x, C.y, C.z); g.add(hb);
+    // 흰 입주변 · 턱 · 양볼 주둥이
+    const muzzle = ball(0.15, cream, 1.1, 0.74, 0.72); muzzle.position.set(0, 0.255, 0.208); g.add(muzzle);
+    const chin = ball(0.082, cream, 1.0, 0.6, 0.62); chin.position.set(0, 0.215, 0.212); g.add(chin);
+    [-1, 1].forEach(function (s) {
+      const cheek = ball(0.085, cream, 1.05, 0.74, 0.5); cheek.position.set(s * 0.115, 0.222, 0.20); cheek.rotation.y = s * 0.5; g.add(cheek);
+    });
+    // 핑크 코 + 콧구멍 점
+    const nose = ball(0.044, pink, 1.25, 0.86, 0.8); nose.position.set(0, 0.295, 0.335); g.add(nose);
+    [-1, 1].forEach(function (s) {
+      const n = ball(0.011, stripe, 1, 1, 0.6); n.position.set(s * 0.017, 0.294, 0.372); g.add(n);
+    });
+    // 입
+    addMascotSmile(g, 0, 0.262, 0.325, mouthMat, 0.032, 0.011);
+    // 반짝이는 눈 (흰 패치 위)
+    addSparkleEyes(g, { x: 0.105, y: 0.352, z: 0.276, size: 0.055, patch: cream });
+    // 볼터치
+    addMascotBlush(g, 0.20, 0.255, 0.205, new THREE.MeshStandardMaterial({ color: 0xff9aa2, roughness: 0.9, transparent: true, opacity: 0.55 }), 0.042);
+    // 이마 王자 + 양볼/관자/뒤통수 줄무늬
+    const stripes = [
+      [0, 0.80, 0.60, 0.125, 0.026], [0, 0.66, 0.75, 0.098, 0.026], [0, 0.51, 0.85, 0.130, 0.026],
+      [0, 0.655, 0.755, 0.026, 0.150],
+      [0.34, 0.88, 0.06, 0.085, 0.028], [-0.34, 0.88, 0.06, 0.085, 0.028],
+      [0.84, 0.36, 0.44, 0.095, 0.028], [-0.84, 0.36, 0.44, 0.095, 0.028],
+      [0.94, 0.58, 0.02, 0.085, 0.028], [-0.94, 0.58, 0.02, 0.085, 0.028],
+      [0.90, 0.16, 0.40, 0.08, 0.028], [-0.90, 0.16, 0.40, 0.08, 0.028],
+      [0.50, 0.36, -0.79, 0.115, 0.032], [-0.50, 0.36, -0.79, 0.115, 0.032],
+      [0.46, 0.06, -0.89, 0.10, 0.032], [-0.46, 0.06, -0.89, 0.10, 0.032],
+      [0, 0.80, -0.60, 0.14, 0.032], [0, 0.54, -0.84, 0.13, 0.032],
+      [0, 0.24, -0.97, 0.14, 0.034], [0, -0.08, -0.99, 0.12, 0.032]
+    ];
+    stripes.forEach(function (st) { addStripe(g, C, R, st[0], st[1], st[2], st[3], st[4], stripe); });
+    // 둥근 호랑이 귀 (안쪽 연한색)
+    [-1, 1].forEach(function (s) {
+      const outer = ball(0.092, orange, 1.0, 1.0, 0.76); outer.position.set(s * 0.205, 0.59, -0.02); g.add(outer);
+      const inner = ball(0.056, stdMat(0xffdcc2, 0.8), 1.0, 1.0, 0.5); inner.position.set(s * 0.205, 0.596, 0.03); g.add(inner);
+    });
+    return g;
+  }
+
+  // 곡선을 따라 구를 촘촘히 붙여 부드러운 꼬리 만들기 (bandSize 단위로 줄무늬 색 교체)
+  function addCurveTail(g, pts, r0, r1, mats, segs, bandSize) {
+    const curve = new THREE.CatmullRomCurve3(pts.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); }));
+    for (let i = 0; i < segs; i++) {
+      const t = i / (segs - 1);
+      const p = curve.getPoint(t);
+      const r = r0 + (r1 - r0) * t;
+      const mat = mats[bandSize ? Math.floor(i / bandSize) % mats.length : i % mats.length];
+      const b = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat);
+      b.position.copy(p); g.add(b);
+    }
+  }
+
+  function buildTigerTail() {
+    const g = new THREE.Group();
+    const orange = stdMat(0xfb923c, 0.72);
+    const stripe = stdMat(0x2a1a12, 0.6);
+    const pts = [[0, 0.0, 0.03], [0.05, 0.03, -0.06], [0.115, 0.075, -0.12], [0.21, 0.135, -0.14], [0.295, 0.215, -0.11], [0.345, 0.30, -0.04], [0.355, 0.375, 0.045]];
+    addCurveTail(g, pts, 0.068, 0.040, [orange, stripe], 18, 2);
+    g.position.set(0, 0.06, -0.25);
+    return g;
+  }
+
+  // ---------- 🐰 토끼 ----------
+  function buildRabbitHead() {
+    const g = new THREE.Group();
+    const cream = stdMat(0xfffcf7, 0.8, { emissive: 0x3b3a37 });
+    const pink = stdMat(0xffa8bf, 0.55, { emissive: 0x3a1f26 });
+    const pinkDeep = stdMat(0xff7f9e, 0.55);
+    const mouthMat = stdMat(0x8a4b5c, 0.6);
+    addMascotNeck(g, 0xfffbf5, 0.8);
+    const C = { x: 0, y: 0.32, z: 0.01 }, R = 0.31;
+    const hb = ball(R, cream, 1.04, 0.98, 0.98); hb.position.set(C.x, C.y, C.z); g.add(hb);
+    // 길쭉한 토끼 귀 2개 (안쪽 핑크) — 뒤에서 봐도 쭉 올라와 있어요
+    [-1, 1].forEach(function (s) {
+      const eg = new THREE.Group();
+      eg.position.set(s * 0.132, 0.535, -0.02);
+      eg.rotation.z = -s * 0.17; eg.rotation.x = -0.10;
+      const outer = ball(0.08, cream, 0.84, 3.05, 0.56); outer.position.y = 0.205; eg.add(outer);
+      const inner = ball(0.052, pink, 0.66, 2.45, 0.30); inner.position.set(0, 0.215, 0.037); eg.add(inner);
+      g.add(eg);
+    });
+    // 반짝이는 눈
+    addSparkleEyes(g, { x: 0.105, y: 0.368, z: 0.272, size: 0.052 });
+    // 핑크 볼터치
+    addMascotBlush(g, 0.195, 0.285, 0.202, new THREE.MeshStandardMaterial({ color: 0xffa3b8, roughness: 0.9, transparent: true, opacity: 0.72 }), 0.05);
+    // 핑크 코
+    const nose = ball(0.031, pinkDeep, 1.18, 0.86, 0.72); nose.position.set(0, 0.312, 0.298); g.add(nose);
+    // 입
+    addMascotSmile(g, 0, 0.283, 0.288, mouthMat, 0.030, 0.010);
+    // 입 주변 도톰한 볼
+    [-1, 1].forEach(function (s) {
+      const puff = ball(0.058, cream, 1.1, 0.82, 0.5); puff.position.set(s * 0.045, 0.278, 0.266); g.add(puff);
+    });
+    return g;
+  }
+
+  function buildRabbitTail() {
+    const g = new THREE.Group();
+    const fluff = stdMat(0xffffff, 0.92, { emissive: 0x464646 });
+    const b1 = ball(0.115, fluff); b1.position.set(0, 0, -0.03); g.add(b1);
+    const b2 = ball(0.08, fluff); b2.position.set(0.078, 0.04, 0.0); g.add(b2);
+    const b3 = ball(0.08, fluff); b3.position.set(-0.078, 0.04, 0.0); g.add(b3);
+    const b4 = ball(0.072, fluff); b4.position.set(0, 0.088, -0.025); g.add(b4);
+    const b5 = ball(0.06, fluff); b5.position.set(0.045, -0.055, -0.02); g.add(b5);
+    const b6 = ball(0.06, fluff); b6.position.set(-0.045, -0.055, -0.02); g.add(b6);
+    g.position.set(0, 0.0, -0.265);
+    return g;
+  }
+
+  // ---------- 🐲 용 ----------
+  function buildDragonHead() {
+    const g = new THREE.Group();
+    const mint = stdMat(0x5eead4, 0.68);
+    const mintLight = stdMat(0x99f6e4, 0.7);
+    const mintDeep = stdMat(0x14b8a6, 0.62);
+    const gold = stdMat(0xfbbf24, 0.5, { metalness: 0.05, emissive: 0x4a3200 });
+    const mouthMat = stdMat(0x0f5f58, 0.6);
+    addMascotNeck(g, 0x5eead4, 0.72);
+    const C = { x: 0, y: 0.32, z: 0.01 }, R = 0.31;
+    const hb = ball(R, mint, 1.0, 0.99, 1.0); hb.position.set(C.x, C.y, C.z); g.add(hb);
+    // 황금빛 미니 뿔 2개
+    [-1, 1].forEach(function (s) {
+      const horn = cone(0.056, 0.20, gold, 12);
+      horn.position.set(s * 0.165, 0.655, -0.075);
+      horn.rotation.z = -s * 0.34; horn.rotation.x = -0.30;
+      g.add(horn);
+    });
+    // 머리 위 · 뒤통수 뾰족 볏(갈기)
+    const crest = [
+      [0, 0.62, 0.06, 0.052, 0.15, -0.85],
+      [0, 0.655, -0.05, 0.060, 0.18, -1.02],
+      [0, 0.615, -0.165, 0.062, 0.19, -1.22],
+      [0, 0.515, -0.26, 0.060, 0.18, -1.45],
+      [0, 0.39, -0.315, 0.054, 0.16, -1.70],
+      [0, 0.255, -0.325, 0.046, 0.14, -1.95]
+    ];
+    crest.forEach(function (c) {
+      const m = cone(c[3], c[4], mintDeep, 8);
+      m.scale.x = 0.55;
+      m.position.set(c[0], c[1], c[2]); m.rotation.x = c[5]; g.add(m);
+    });
+    // 콧등 · 주둥이 (연한 민트)
+    const snout = ball(0.115, mintLight, 1.15, 0.78, 0.95); snout.position.set(0, 0.235, 0.245); g.add(snout);
+    const bridge = ball(0.07, mintLight, 0.85, 0.7, 0.9); bridge.position.set(0, 0.30, 0.285); g.add(bridge);
+    [-1, 1].forEach(function (s) {
+      const nostril = ball(0.018, stdMat(0x0f5f58, 0.5), 1, 1, 0.7); nostril.position.set(s * 0.046, 0.262, 0.352); g.add(nostril);
+    });
+    // 반짝이는 눈
+    addSparkleEyes(g, { x: 0.112, y: 0.375, z: 0.268, size: 0.054, patch: stdMat(0xe6fffb, 0.6) });
+    // 볼터치
+    addMascotBlush(g, 0.205, 0.27, 0.2, new THREE.MeshStandardMaterial({ color: 0xff9aa2, roughness: 0.9, transparent: true, opacity: 0.5 }), 0.042);
+    // 입
+    addMascotSmile(g, 0, 0.215, 0.322, mouthMat, 0.030, 0.010);
+    // 턱
+    const chin = ball(0.085, mintLight, 1.0, 0.7, 0.7); chin.position.set(0, 0.18, 0.20); g.add(chin);
+    return g;
+  }
+
+  function buildDragonTail() {
+    const g = new THREE.Group();
+    const mint = stdMat(0x5eead4, 0.68);
+    const mintDeep = stdMat(0x14b8a6, 0.62);
+    const gold = stdMat(0xfbbf24, 0.5, { metalness: 0.05, emissive: 0x4a3200 });
+    const pts = [[0, 0.0, 0.03], [0.045, 0.03, -0.065], [0.105, 0.08, -0.125], [0.195, 0.15, -0.14], [0.275, 0.235, -0.11], [0.315, 0.315, -0.04]];
+    addCurveTail(g, pts, 0.086, 0.038, [mint, mintDeep], 16, 2);
+    // 황금 꼬리 끝 (뾰족한 창끝)
+    const tip = cone(0.065, 0.155, gold, 6);
+    tip.position.set(0.325, 0.375, 0.02);
+    tip.rotation.x = -0.42; tip.rotation.z = 0.42;
+    g.add(tip);
+    // 꼬리 등줄기 작은 가시 2개
+    const sp1 = cone(0.028, 0.075, mintDeep, 6); sp1.position.set(0.20, 0.195, -0.125); sp1.rotation.z = 1.05; g.add(sp1);
+    const sp2 = cone(0.026, 0.07, mintDeep, 6); sp2.position.set(0.285, 0.275, -0.075); sp2.rotation.z = 1.0; g.add(sp2);
+    g.position.set(0, 0.06, -0.245);
+    return g;
+  }
+
+  // ---------- 🤖 로봇 ----------
+  function buildRobotHead() {
+    const g = new THREE.Group();
+    const silver = stdMat(0xdde5ee, 0.5, { metalness: 0.0, emissive: 0x333a44 });
+    const silverDark = stdMat(0xa8b4c4, 0.55, { metalness: 0.0, emissive: 0x22272e });
+    const sky = stdMat(0x38bdf8, 0.42, { metalness: 0.2 });
+    const navy = stdMat(0x0b1220, 0.35);
+    const cyanGlow = new THREE.MeshBasicMaterial({ color: 0x22e0f5 });
+    const yellowGlow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.1, emissive: 0x8a6a00, emissiveIntensity: 0.6 });
+    // 목
+    const n = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.085, 0.14, 16), silverDark); n.position.y = 0.04; g.add(n);
+    // 실버 라운드 박스 헤드
+    const hb = new THREE.Mesh(makeRoundedBoxGeo(0.45, 0.38, 0.34, 0.09, 0.035), silver);
+    hb.position.set(0, 0.33, 0.005); g.add(hb);
+    // 하늘색 윗판
+    const plate = cube(0.25, 0.03, 0.16, sky);
+    plate.position.set(0, 0.535, -0.05); g.add(plate);
+    // 어두운 바이저 화면 (앞면)
+    const visor = new THREE.Mesh(makeRoundedBoxGeo(0.36, 0.15, 0.04, 0.06, 0.02), navy);
+    visor.position.set(0, 0.355, 0.185); g.add(visor);
+    // 바이저 위 빛나는 시안색 둥근 눈 2개 + 웃는 입
+    [-1, 1].forEach(function (s) {
+      const eye = ball(0.042, cyanGlow, 1.0, 1.05, 0.42); eye.position.set(s * 0.09, 0.362, 0.238); g.add(eye);
+    });
+    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 8, 16, Math.PI), cyanGlow);
+    smile.position.set(0, 0.325, 0.25); smile.rotation.z = Math.PI; g.add(smile);
+    // 머리 위 안테나 (끝에 노란 구슬)
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.035, 14), sky); base.position.set(0, 0.585, -0.03); g.add(base);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.14, 10), silverDark); pole.position.set(0, 0.66, -0.03); g.add(pole);
+    const bulb = ball(0.05, yellowGlow, 1, 1, 1); bulb.position.set(0, 0.745, -0.03); g.add(bulb);
+    // 양쪽 귀 스피커 원판
+    [-1, 1].forEach(function (s) {
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, 0.055, 20), sky);
+      disc.rotation.z = Math.PI / 2; disc.position.set(s * 0.292, 0.34, 0.0); g.add(disc);
+      const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 16), navy);
+      inner.rotation.z = Math.PI / 2; inner.position.set(s * 0.323, 0.34, 0.0); g.add(inner);
+    });
+    // 뒤통수 패널 (뒤에서 봐도 로봇!) — 작은 배터리 창 + 불빛 2개
+    const backPanel = new THREE.Mesh(makeRoundedBoxGeo(0.18, 0.10, 0.02, 0.035, 0.012), navy);
+    backPanel.position.set(0, 0.36, -0.20); g.add(backPanel);
+    const bdot1 = ball(0.033, cyanGlow, 1, 1, 0.6); bdot1.position.set(-0.048, 0.378, -0.226); g.add(bdot1);
+    const bdot2 = ball(0.033, yellowGlow, 1, 1, 0.6); bdot2.position.set(0.048, 0.378, -0.226); g.add(bdot2);
+    return g;
+  }
+
+  function buildMascotHead(kind) {
+    if (kind === 'rabbit') return buildRabbitHead();
+    if (kind === 'dragon') return buildDragonHead();
+    if (kind === 'robot') return buildRobotHead();
+    return buildTigerHead();
+  }
+  function buildMascotTail(kind) {
+    if (kind === 'rabbit') return buildRabbitTail();
+    if (kind === 'dragon') return buildDragonTail();
+    if (kind === 'tiger') return buildTigerTail();
+    return null; // 로봇은 꼬리 없음 (안테나·귀 원판·뒤통수 패널로 구분)
+  }
+
+  function loadCharacter() {
+    let saved = null;
+    try { saved = window.localStorage.getItem('tk_poomsae3d_char'); } catch (e) {}
+    return CHAR_KEYS.indexOf(saved) >= 0 ? saved : 'tiger';
+  }
+  function setCharacter(kind, skipSave) {
+    if (CHAR_KEYS.indexOf(kind) < 0) kind = 'tiger';
+    curCharKind = kind;
+    CHAR_KEYS.forEach(function (k) {
+      if (mascotHeads[k]) mascotHeads[k].visible = (k === kind);
+      if (mascotTails[k]) mascotTails[k].visible = (k === kind);
+    });
+    mascotTailCur = mascotTails[kind] || null;
+    if (skinMatRef) skinMatRef.color.setHex(CHAR_SKIN[kind]);
+    const row = document.getElementById('charRow');
+    if (row) Array.prototype.forEach.call(row.querySelectorAll('.cbtn'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-char') === kind);
+    });
+    const title = document.getElementById('charTitle');
+    if (title) title.textContent = CHAR_ICON[kind] + ' 3D 품새 캐릭터';
+    if (!skipSave) { try { window.localStorage.setItem('tk_poomsae3d_char', kind); } catch (e) {} }
+  }
+
   function buildCharacter() {
     const skinMat = stdMat(0xffd3ad, 0.75);
     const dobokMat = stdMat(0xf1f4f8, 0.85);
@@ -1343,28 +1718,15 @@
     const tailL = cube(0.058, 0.235, 0.022, beltMat); tailL.position.set(0.052, -0.055, 0.305); tailL.rotation.z = -0.20; tailL.rotation.x = -0.10; torso.add(tailL);
     const tailR = cube(0.058, 0.235, 0.022, beltMat); tailR.position.set(-0.052, -0.055, 0.305); tailR.rotation.z = 0.20; tailR.rotation.x = -0.10; torso.add(tailR);
 
-    // 머리
+    // 머리 + 꼬리 (TK ARENA 마스코트 4종: 🐯 호랑이 · 🐰 토끼 · 🐲 용 · 🤖 로봇)
     head = new THREE.Group(); head.position.set(0, 0.50, 0); torso.add(head);
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.14, 14), skinMat); neck.position.y = 0.04; head.add(neck);
-    const headBall = ball(0.30, skinMat, 1.0, 1.02, 0.98); headBall.position.set(0, 0.32, 0.01); head.add(headBall);
-    [-1, 1].forEach(function (s) { const ear = ball(0.065, skinMat, 0.7, 1, 1); ear.position.set(s * 0.295, 0.31, 0); head.add(ear); });
-    // 머리카락 ( 윗머리 캡 + 뒷머리 + 앞머리 )
-    const capGeo = new THREE.SphereGeometry(0.323, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.56);
-    const cap = new THREE.Mesh(capGeo, hairMat); cap.position.set(0, 0.325, 0.0); cap.rotation.x = -0.34; cap.scale.set(1.01, 1.01, 1.0); head.add(cap);
-    const backHair = ball(0.27, hairMat, 1.06, 0.88, 0.82); backHair.position.set(0, 0.265, -0.075); head.add(backHair);
-    const sideHairL = ball(0.085, hairMat, 0.7, 1.5, 1.4); sideHairL.position.set(0.265, 0.36, -0.02); head.add(sideHairL);
-    const sideHairR = ball(0.085, hairMat, 0.7, 1.5, 1.4); sideHairR.position.set(-0.265, 0.36, -0.02); head.add(sideHairR);
-    const bangs = [[-0.175, 0.452, 0.200, 0.28], [-0.06, 0.487, 0.232, 0.10], [0.06, 0.487, 0.232, -0.10], [0.175, 0.452, 0.200, -0.28]];
-    bangs.forEach(function (b) { const m = ball(0.088, hairMat, 1.0, 0.72, 0.55); m.position.set(b[0], b[1], b[2]); m.rotation.z = b[3]; head.add(m); });
-    // 눈/눈썹/입/볼터치
-    [-1, 1].forEach(function (s) {
-      const eye = ball(0.053, darkMat, 0.9, 1.16, 0.55); eye.position.set(s * 0.105, 0.322, 0.262); head.add(eye);
-      const hl = ball(0.018, whiteMat, 1, 1, 1); hl.position.set(s * 0.088, 0.346, 0.293); head.add(hl);
-      const brow = cube(0.085, 0.02, 0.022, darkMat); brow.position.set(s * 0.108, 0.414, 0.262); brow.rotation.z = -s * 0.12; head.add(brow);
-      const blush = ball(0.042, blushMat, 1.25, 0.7, 0.3); blush.position.set(s * 0.19, 0.258, 0.222); blush.rotation.y = s * 0.55; head.add(blush);
+    mascotHeads = {}; mascotTails = {};
+    CHAR_KEYS.forEach(function (k) {
+      const mh = buildMascotHead(k); mh.visible = false; head.add(mh); mascotHeads[k] = mh;
+      const mt = buildMascotTail(k);
+      if (mt) { mt.visible = false; pelvis.add(mt); mascotTails[k] = mt; }
     });
-    const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.014, 8, 20, Math.PI), mouthMat);
-    mouth.position.set(0, 0.224, 0.275); mouth.rotation.z = Math.PI; head.add(mouth);
+    skinMatRef = skinMat;
 
     // 팔
     function buildArm(side) {
@@ -1784,6 +2146,12 @@
     blobShadow.scale.set(shScale, shScale, 1);
     destMarker.scale.setScalar(1 + 0.07 * Math.sin(now * 0.005));
 
+    // 마스코트 꼬리 살랑살랑
+    if (mascotTailCur) {
+      mascotTailCur.rotation.y = Math.sin(now * 0.0032) * 0.24;
+      mascotTailCur.rotation.x = Math.sin(now * 0.0046 + 0.8) * 0.05;
+    }
+
     // 기합 연출
     const s = curCh.steps[stepIdx];
     const isK = !!(s && s[4]);
@@ -1876,6 +2244,11 @@
       b.onclick = function () { setView(b.getAttribute('data-view')); };
     });
     document.getElementById('btnColorMode').onclick = function () { setColorMode(!colorMode); };
+    // 마스코트 캐릭터 선택 버튼
+    Array.prototype.forEach.call(document.getElementById('charRow').querySelectorAll('.cbtn'), function (b) {
+      b.onclick = function () { setCharacter(b.getAttribute('data-char')); };
+    });
+    setCharacter(loadCharacter(), true);
 
     // 재생 컨트롤
     document.getElementById('btnPrevStep').onclick = function () {
