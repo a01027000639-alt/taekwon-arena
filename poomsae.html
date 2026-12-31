@@ -24,11 +24,11 @@
     font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
     min-height: 100vh;
   }
-  .wrap { max-width: 780px; margin: 0 auto; padding: 14px 16px 60px; }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 14px 16px 64px; }
 
   header {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; margin-bottom: 14px; flex-wrap: wrap;
+    gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
   }
   .brand { display: flex; align-items: center; gap: 9px; font-weight: 900; font-size: 18px; }
   .badge {
@@ -40,46 +40,54 @@
     border: 1px solid var(--line); padding: 5px 11px; border-radius: 999px;
   }
 
+  /* Sound helper bar for iPhone */
+  .sound-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+    background: rgba(56,189,248,0.12);
+    border: 1px solid rgba(56,189,248,0.35);
+    border-radius: 14px; padding: 9px 12px; margin-bottom: 12px;
+    font-size: 12px; color: #e0f2fe;
+  }
+  .sound-bar b { color: #fde047; }
+
   /* Chapter selector grid */
   .chapters {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
   @media (max-width: 520px) { .chapters { grid-template-columns: repeat(2, 1fr); } }
   .ch-btn {
     border: 1px solid var(--line); background: var(--card); color: var(--text);
-    border-radius: 14px; padding: 10px 8px; cursor: pointer; text-align: center;
+    border-radius: 14px; padding: 9px 8px; cursor: pointer; text-align: center;
     transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
-    position: relative;
   }
   .ch-btn:active { transform: scale(0.96); }
   .ch-btn.active {
     background: linear-gradient(135deg, rgba(250,204,21,0.22), rgba(249,115,22,0.18));
     border-color: var(--gold);
-    box-shadow: 0 0 22px rgba(250,204,21,0.22);
+    box-shadow: 0 0 20px rgba(250,204,21,0.22);
   }
   .ch-title { font-weight: 900; font-size: 15px; }
   .ch-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .ch-stars { font-size: 12px; margin-top: 4px; letter-spacing: 1px; }
+  .ch-stars { font-size: 12px; margin-top: 3px; letter-spacing: 1px; }
 
   /* Mode tabs */
   .tabs {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
   .tab {
     border: 1px solid var(--line); background: var(--card); color: var(--muted);
     padding: 11px 6px; border-radius: 12px; font-weight: 800; font-size: 13px;
     cursor: pointer; text-align: center;
   }
-  .tab.active {
-    background: #38bdf8; color: #081224; border-color: #38bdf8;
-  }
+  .tab.active { background: #38bdf8; color: #081224; border-color: #38bdf8; }
 
   /* Main card */
   .panel {
     background: var(--card); border: 1px solid var(--line);
-    border-radius: 20px; padding: 18px; margin-bottom: 14px;
+    border-radius: 20px; padding: 16px; margin-bottom: 14px;
     box-shadow: 0 14px 40px rgba(0,0,0,0.28);
   }
   .info-bar {
@@ -89,49 +97,98 @@
   .info-title { font-weight: 900; font-size: 20px; }
   .info-meta { font-size: 12px; color: #fde047; font-weight: 700; }
 
-  /* Wang-ja floor diagram */
-  .stage-grid {
-    display: grid; grid-template-columns: 165px 1fr; gap: 14px; align-items: center;
+  /* Hero Character Stage */
+  .hero-stage {
+    background: radial-gradient(circle at 50% 35%, #1e3a5f 0%, #0f1b33 65%, #091124 100%);
+    border: 2px solid rgba(56,189,248,0.4);
+    border-radius: 20px; padding: 14px;
+    position: relative; overflow: hidden;
+    display: grid; grid-template-columns: 230px 1fr; gap: 14px; align-items: center;
   }
-  @media (max-width: 560px) { .stage-grid { grid-template-columns: 1fr; } }
-
-  .map-box {
-    background: #0b1224; border: 1px solid var(--line); border-radius: 16px;
-    padding: 12px; text-align: center;
-  }
-  .map-label { font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
-  .wang-svg { width: 132px; height: 132px; display: block; margin: 0 auto; }
-
-  .step-card {
-    background: linear-gradient(145deg, #16233d, #0f1a30);
-    border: 2px solid rgba(56,189,248,0.35);
-    border-radius: 18px; padding: 18px; text-align: center;
-    min-height: 168px; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 6px;
-    position: relative;
-  }
-  .step-card.kiai {
+  .hero-stage.kiai {
     border-color: #f43f5e;
-    background: linear-gradient(145deg, #3b1325, #1e1026);
-    box-shadow: 0 0 28px rgba(244,63,94,0.3);
+    background: radial-gradient(circle at 50% 35%, #5b1831 0%, #2b1025 65%, #140917 100%);
+    box-shadow: 0 0 32px rgba(244,63,94,0.35);
+  }
+  @media (max-width: 620px) {
+    .hero-stage { grid-template-columns: 1fr; text-align: center; }
   }
   .step-num {
-    position: absolute; top: 10px; left: 14px;
-    font-size: 13px; font-weight: 900; color: #fde047;
+    position: absolute; top: 10px; left: 12px; z-index: 2;
+    font-size: 12px; font-weight: 900; color: #fde047;
+    background: rgba(15,23,42,0.75); padding: 4px 10px; border-radius: 999px;
+    border: 1px solid rgba(250,204,21,0.35);
   }
   .kiai-badge {
-    position: absolute; top: 10px; right: 12px;
-    background: #f43f5e; color: #fff; font-size: 11px; font-weight: 900;
-    padding: 3px 9px; border-radius: 999px;
+    position: absolute; top: 10px; right: 12px; z-index: 2;
+    background: #f43f5e; color: #fff; font-size: 12px; font-weight: 900;
+    padding: 4px 10px; border-radius: 999px;
+    animation: kiaiPulse 0.55s ease-in-out infinite alternate;
   }
-  .step-arrow { font-size: 42px; line-height: 1; }
-  .step-dir-text { font-size: 12px; color: #7dd3fc; font-weight: 800; }
-  .step-move { font-size: clamp(20px, 4vw, 28px); font-weight: 900; color: #fff; }
-  .step-stance { font-size: 13px; color: #cbd5e1; font-weight: 700; }
-  .step-tip {
-    font-size: 12px; color: #fde047; background: rgba(250,204,21,0.12);
-    padding: 4px 10px; border-radius: 999px; margin-top: 4px;
+  @keyframes kiaiPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.08); }
   }
+
+  .char-box {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px;
+    padding: 6px;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 226px;
+    position: relative;
+  }
+  .char-svg {
+    width: 210px; height: 210px; display: block;
+    filter: drop-shadow(0 8px 14px rgba(0,0,0,0.45));
+  }
+  .char-pop {
+    animation: charPop 0.36s cubic-bezier(0.2, 1.35, 0.3, 1);
+  }
+  @keyframes charPop {
+    0% { transform: scale(0.84) translateY(8px); opacity: 0.7; }
+    65% { transform: scale(1.04) translateY(-3px); opacity: 1; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  .move-info {
+    display: flex; flex-direction: column; gap: 8px; padding: 6px 4px;
+  }
+  .dir-chip {
+    display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+    background: rgba(56,189,248,0.18); color: #7dd3fc;
+    border: 1px solid rgba(56,189,248,0.35);
+    font-size: 13px; font-weight: 900; padding: 5px 11px; border-radius: 999px;
+  }
+  @media (max-width: 620px) { .dir-chip { align-self: center; } }
+
+  .easy-title {
+    font-size: clamp(22px, 4.5vw, 30px); font-weight: 900; color: #fff;
+    line-height: 1.25; letter-spacing: -0.3px;
+  }
+  .easy-desc {
+    font-size: 15px; font-weight: 700; color: #fde047; line-height: 1.4;
+  }
+  .formal-box {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 2px;
+  }
+  @media (max-width: 620px) { .formal-box { justify-content: center; } }
+  .formal-pill {
+    font-size: 12px; font-weight: 800; color: #cbd5e1;
+    background: rgba(15,23,42,0.72); border: 1px solid rgba(255,255,255,0.14);
+    padding: 4px 10px; border-radius: 999px;
+  }
+  .formal-pill b { color: #38bdf8; }
+
+  .mini-map-row {
+    display: flex; align-items: center; gap: 10px; margin-top: 4px;
+    background: rgba(11,18,36,0.72); border: 1px solid var(--line);
+    border-radius: 12px; padding: 7px 10px;
+  }
+  @media (max-width: 620px) { .mini-map-row { justify-content: center; } }
+  .wang-svg { width: 54px; height: 54px; flex-shrink: 0; }
+  .map-tip { font-size: 12px; color: #cbd5e1; font-weight: 700; line-height: 1.35; }
 
   /* Controls */
   .ctrl-row {
@@ -140,13 +197,11 @@
   }
   .btn {
     border: 1px solid var(--line); background: var(--card-2); color: var(--text);
-    padding: 10px 15px; border-radius: 12px; font-size: 14px; font-weight: 800;
+    padding: 10px 14px; border-radius: 12px; font-size: 14px; font-weight: 800;
     cursor: pointer; transition: transform 0.1s ease, background 0.15s ease;
   }
   .btn:active { transform: scale(0.95); }
-  .btn-gold {
-    background: linear-gradient(135deg, #facc15, #f59e0b); color: #0b1020; border: none;
-  }
+  .btn-gold { background: linear-gradient(135deg, #facc15, #f59e0b); color: #0b1020; border: none; }
   .btn-sky { background: #38bdf8; color: #081224; border: none; }
   .btn-green { background: #22c55e; color: #052e16; border: none; }
   .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 9px; }
@@ -162,14 +217,14 @@
     display: flex; flex-wrap: wrap; gap: 5px; margin-top: 14px; justify-content: center;
   }
   .dot {
-    width: 24px; height: 24px; border-radius: 7px; font-size: 11px; font-weight: 800;
+    width: 26px; height: 26px; border-radius: 8px; font-size: 11px; font-weight: 800;
     display: flex; align-items: center; justify-content: center;
     background: #0b1224; color: var(--muted); border: 1px solid var(--line);
     cursor: pointer;
   }
   .dot.current { background: var(--gold); color: #0b1020; border-color: var(--gold); }
   .dot.done { background: rgba(34,197,94,0.22); color: #86efac; border-color: rgba(34,197,94,0.4); }
-  .dot.is-kiai { box-shadow: inset 0 0 0 1.5px #f43f5e; }
+  .dot.is-kiai { box-shadow: inset 0 0 0 2px #f43f5e; }
 
   /* Quiz styles */
   .hud {
@@ -179,26 +234,30 @@
     font-size: 14px; font-weight: 800;
   }
   .quiz-prompt {
-    background: #0b1224; border: 1px solid rgba(250,204,21,0.3);
-    border-radius: 16px; padding: 16px; text-align: center; margin-bottom: 12px;
+    background: #0b1224; border: 1px solid rgba(250,204,21,0.32);
+    border-radius: 16px; padding: 14px; text-align: center; margin-bottom: 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
   }
-  .quiz-label { font-size: 12px; color: var(--gold); font-weight: 800; margin-bottom: 6px; }
-  .quiz-cur { font-size: 20px; font-weight: 900; }
-  .quiz-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .quiz-mini-svg { width: 116px; height: 116px; }
+  .quiz-label { font-size: 13px; color: var(--gold); font-weight: 900; }
+  .quiz-cur { font-size: 19px; font-weight: 900; }
+  .quiz-sub { font-size: 12px; color: var(--muted); }
   .options {
     display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
   }
   @media (max-width: 520px) { .options { grid-template-columns: 1fr; } }
   .opt {
     border: 2px solid var(--line); background: #16233d; color: var(--text);
-    border-radius: 14px; padding: 14px 12px; cursor: pointer; text-align: left;
+    border-radius: 14px; padding: 10px 11px; cursor: pointer; text-align: left;
     font-size: 14px; font-weight: 800; transition: all 0.12s ease;
     display: flex; align-items: center; gap: 10px;
   }
   .opt:active { transform: scale(0.97); }
   .opt.correct { background: rgba(34,197,94,0.28); border-color: #22c55e; }
   .opt.wrong { background: rgba(244,63,94,0.28); border-color: #f43f5e; }
-  .opt-arrow { font-size: 24px; flex-shrink: 0; }
+  .opt-mini-svg { width: 58px; height: 58px; flex-shrink: 0; background: rgba(15,23,42,0.7); border-radius: 10px; padding: 2px; }
+  .opt-easy { font-size: 14px; font-weight: 900; color: #fff; line-height: 1.25; }
+  .opt-formal { font-size: 11px; color: #94a3b8; font-weight: 700; margin-top: 2px; }
   .feedback {
     text-align: center; font-size: 15px; font-weight: 900; min-height: 24px;
     margin-top: 12px;
@@ -209,17 +268,15 @@
     display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px;
   }
   .slot {
-    min-height: 54px; border: 2px dashed rgba(255,255,255,0.22);
-    border-radius: 12px; padding: 8px 10px; display: flex; align-items: center;
+    min-height: 64px; border: 2px dashed rgba(255,255,255,0.22);
+    border-radius: 12px; padding: 6px 9px; display: flex; align-items: center;
     gap: 8px; font-size: 13px; font-weight: 800; color: var(--muted);
     background: #0b1224;
   }
   .slot.filled { border-style: solid; border-color: #38bdf8; color: #fff; background: #16233d; }
   .slot.good { border-color: #22c55e; background: rgba(34,197,94,0.2); }
   .slot.bad { border-color: #f43f5e; background: rgba(244,63,94,0.2); }
-  .pool {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-  }
+  .pool { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   @media (max-width: 520px) { .pool, .order-slots { grid-template-columns: 1fr; } }
 
   /* Master stamp card */
@@ -231,7 +288,6 @@
     text-align: center; font-size: 11px; color: var(--muted); margin-top: 18px; line-height: 1.5;
   }
   .hidden { display: none !important; }
-
   #fx { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
 </style>
 </head>
@@ -246,10 +302,15 @@
     <span class="dojang-pill" id="dojangPill">우리 태권도장</span>
   </header>
 
+  <div class="sound-bar">
+    <span id="soundStatus">🔊 아이폰은 옆면 <b>무음 스위치</b>를 해제해야 소리가 들려요!</span>
+    <button class="btn btn-sky btn-sm" id="btnTestSound">🔊 소리 테스트</button>
+  </div>
+
   <div class="chapters" id="chapters"></div>
 
   <div class="tabs">
-    <button class="tab active" data-mode="learn">📖 따라하기 · 구령</button>
+    <button class="tab active" data-mode="learn">📖 캐릭터 따라하기</button>
     <button class="tab" data-mode="quiz">🎯 다음 동작 퀴즈</button>
     <button class="tab" data-mode="order">🧩 순서 맞추기</button>
   </div>
@@ -264,30 +325,36 @@
       <button class="btn btn-green btn-sm" id="btnStamp">⭐ 다 외웠어요!</button>
     </div>
 
-    <div class="stage-grid">
-      <div class="map-box">
-        <div class="map-label">王자 품새선 방향</div>
-        <svg class="wang-svg" viewBox="0 0 120 120" id="wangSvg">
-          <line x1="20" y1="22" x2="100" y2="22" stroke="rgba(255,255,255,0.22)" stroke-width="5" stroke-linecap="round"/>
-          <line x1="20" y1="60" x2="100" y2="60" stroke="rgba(255,255,255,0.22)" stroke-width="5" stroke-linecap="round"/>
-          <line x1="20" y1="98" x2="100" y2="98" stroke="rgba(255,255,255,0.22)" stroke-width="5" stroke-linecap="round"/>
-          <line x1="60" y1="22" x2="60" y2="98" stroke="rgba(255,255,255,0.22)" stroke-width="5" stroke-linecap="round"/>
-          <circle cx="60" cy="98" r="5" fill="#94a3b8"/>
-          <text x="60" y="114" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="bold">준비(시작)</text>
-          <text x="60" y="13" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="bold">앞쪽(심사석)</text>
-          <line id="activeSeg" x1="60" y1="98" x2="20" y2="98" stroke="#facc15" stroke-width="7" stroke-linecap="round"/>
-          <circle id="activeDot" cx="20" cy="98" r="7" fill="#38bdf8" stroke="#fff" stroke-width="2"/>
-        </svg>
+    <div class="hero-stage" id="heroStage">
+      <div class="step-num" id="stepNum">1 / 18</div>
+      <div class="kiai-badge hidden" id="kiaiBadge">기합! 야압!</div>
+
+      <div class="char-box" id="charBox">
+        <div id="heroChar"></div>
       </div>
 
-      <div class="step-card" id="stepCard">
-        <div class="step-num" id="stepNum">1 / 18</div>
-        <div class="kiai-badge hidden" id="kiaiBadge">기합! 야압!</div>
-        <div class="step-arrow" id="stepArrow">⬅️</div>
-        <div class="step-dir-text" id="stepDirText">왼쪽으로 돌기</div>
-        <div class="step-move" id="stepMove">아래막기</div>
-        <div class="step-stance" id="stepStance">왼앞서기</div>
-        <div class="step-tip" id="stepTip">Tip: 첫 시작은 무조건 왼쪽!</div>
+      <div class="move-info">
+        <div class="dir-chip" id="stepDirChip">⬅️ 왼쪽으로 돌기</div>
+        <div class="easy-title" id="easyTitle">아래로 쓱~ 막기!</div>
+        <div class="easy-desc" id="easyDesc">왼발을 앞으로! 손으로 다리 앞을 막아 줘요.</div>
+
+        <div class="formal-box">
+          <span class="formal-pill">서기 <b id="formalStance">왼앞서기</b></span>
+          <span class="formal-pill">정식 이름 <b id="formalMove">아래막기</b></span>
+        </div>
+
+        <div class="mini-map-row">
+          <svg class="wang-svg" viewBox="0 0 120 120" id="wangSvg">
+            <line x1="20" y1="22" x2="100" y2="22" stroke="rgba(255,255,255,0.22)" stroke-width="6" stroke-linecap="round"/>
+            <line x1="20" y1="60" x2="100" y2="60" stroke="rgba(255,255,255,0.22)" stroke-width="6" stroke-linecap="round"/>
+            <line x1="20" y1="98" x2="100" y2="98" stroke="rgba(255,255,255,0.22)" stroke-width="6" stroke-linecap="round"/>
+            <line x1="60" y1="22" x2="60" y2="98" stroke="rgba(255,255,255,0.22)" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="60" cy="98" r="5" fill="#94a3b8"/>
+            <line id="activeSeg" x1="60" y1="98" x2="20" y2="98" stroke="#facc15" stroke-width="8" stroke-linecap="round"/>
+            <circle id="activeDot" cx="20" cy="98" r="8" fill="#38bdf8" stroke="#fff" stroke-width="2"/>
+          </svg>
+          <div class="map-tip" id="mapTip">Tip: 첫 시작은 무조건 왼쪽!</div>
+        </div>
       </div>
     </div>
 
@@ -300,10 +367,11 @@
     <div class="ctrl-row" style="margin-top:10px;">
       <span style="font-size:12px; color:var(--muted); font-weight:700;">구령 속도</span>
       <div class="speed-group" id="speedGroup">
-        <button class="speed-btn" data-spd="0.7">느리게</button>
+        <button class="speed-btn" data-spd="0.75">느리게</button>
         <button class="speed-btn active" data-spd="1.0">보통</button>
-        <button class="speed-btn" data-spd="1.3">빠르게</button>
+        <button class="speed-btn" data-spd="1.25">빠르게</button>
       </div>
+      <button class="btn btn-sm" id="btnEasyVoice">😊 쉬운 말 구령</button>
       <button class="btn btn-sm" id="btnVoiceToggle">🎙 음성 ON</button>
     </div>
 
@@ -320,8 +388,9 @@
     <div id="quizBody">
       <div class="quiz-prompt">
         <div class="quiz-label" id="qLabel">1번 다음 동작은?</div>
-        <div class="quiz-cur" id="qCur">⬅️ 왼앞서기 · 아래막기</div>
-        <div class="quiz-sub" id="qSub">기억을 떠올려서 다음 동작을 골라 보세요!</div>
+        <div id="qChar" class="quiz-mini-svg"></div>
+        <div class="quiz-cur" id="qCur">아래로 쓱~ 막기!</div>
+        <div class="quiz-sub" id="qSub">왼앞서기 · 아래막기</div>
       </div>
       <div class="options" id="qOptions"></div>
       <div class="feedback" id="qFeedback"></div>
@@ -340,7 +409,7 @@
       <span id="oRange" style="color:var(--sky)">1~4번 맞추기</span>
     </div>
     <p style="margin:0 0 12px; font-size:13px; color:#cbd5e1; text-align:center;">
-      아래 4개 동작 카드를 <b>올바른 순서대로</b> 눌러 빈칸에 채워 보세요!
+      캐릭터 모양을 보고 <b>올바른 순서대로</b> 카드를 눌러 빈칸에 채워 보세요!
     </p>
     <div class="order-slots" id="oSlots"></div>
     <div class="pool" id="oPool"></div>
@@ -360,7 +429,7 @@
   </div>
 
   <div class="foot-note">
-    품새 동작 수·명칭은 국기원 태극 1~8장(18·18·20·20·20·19·25·27품) 기준을 바탕으로 쉽고 기억하기 좋게 정리했습니다.<br>
+    품새 동작 수·명칭은 국기원 태극 1~8장(18·18·20·20·20·19·25·27품) 기준을 바탕으로 아이들도 따라 하기 쉽게 정리했습니다.<br>
     모든 기록은 현재 기기에만 저장됩니다.
   </div>
 </div>
@@ -370,25 +439,25 @@
   const PROGRESS_KEY = 'tk_poomsae_progress_v1';
   const DOJANG_KEY = 'tk_dojang_name';
 
-  // Floor coordinates for 王-shape visualization (center=60,60; bottom=98; top=22; left=20; right=100)
+  // Floor coordinates for 王-shape visualization
   const POS = {
-    L1: { x1: 60, y1: 98, x2: 20, y2: 98, arrow: '⬅️', dir: '왼쪽 (아래 가로줄)' },
-    R1: { x1: 20, y1: 98, x2: 100, y2: 98, arrow: '➡️', dir: '오른쪽 (아래 가로줄)' },
-    F1: { x1: 60, y1: 98, x2: 60, y2: 60, arrow: '⬆️', dir: '앞으로 (가운데 세로줄)' },
-    L2: { x1: 60, y1: 60, x2: 20, y2: 60, arrow: '⬅️', dir: '왼쪽 (가운데 가로줄)' },
-    R2: { x1: 20, y1: 60, x2: 100, y2: 60, arrow: '➡️', dir: '오른쪽 (가운데 가로줄)' },
-    F2: { x1: 60, y1: 60, x2: 60, y2: 22, arrow: '⬆️', dir: '앞으로 (위쪽 세로줄)' },
-    L3: { x1: 60, y1: 22, x2: 20, y2: 22, arrow: '⬅️', dir: '왼쪽 (맨 위 가로줄)' },
-    R3: { x1: 20, y1: 22, x2: 100, y2: 22, arrow: '➡️', dir: '오른쪽 (맨 위 가로줄)' },
-    BK: { x1: 60, y1: 22, x2: 60, y2: 98, arrow: '⬇️', dir: '뒤로 돌아 내려오기' },
+    L1: { x1: 60, y1: 98, x2: 20, y2: 98, arrow: '⬅️', dir: '왼쪽으로 돌기', shortDir: '왼쪽' },
+    R1: { x1: 20, y1: 98, x2: 100, y2: 98, arrow: '➡️', dir: '오른쪽으로 돌기', shortDir: '오른쪽' },
+    F1: { x1: 60, y1: 98, x2: 60, y2: 60, arrow: '⬆️', dir: '앞으로 가기', shortDir: '앞으로' },
+    L2: { x1: 60, y1: 60, x2: 20, y2: 60, arrow: '⬅️', dir: '왼쪽으로 돌기', shortDir: '왼쪽' },
+    R2: { x1: 20, y1: 60, x2: 100, y2: 60, arrow: '➡️', dir: '오른쪽으로 돌기', shortDir: '오른쪽' },
+    F2: { x1: 60, y1: 60, x2: 60, y2: 22, arrow: '⬆️', dir: '앞으로 가기', shortDir: '앞으로' },
+    L3: { x1: 60, y1: 22, x2: 20, y2: 22, arrow: '⬅️', dir: '왼쪽으로 돌기', shortDir: '왼쪽' },
+    R3: { x1: 20, y1: 22, x2: 100, y2: 22, arrow: '➡️', dir: '오른쪽으로 돌기', shortDir: '오른쪽' },
+    BK: { x1: 60, y1: 22, x2: 60, y2: 98, arrow: '⬇️', dir: '뒤로 돌아 내려오기', shortDir: '뒤로' },
   };
 
   // Accurate Taegeuk 1~8 steps (dir key, stance, technique, tip, kiai?)
   const POOMSAE = [
     {
-      id: 1, name: '태극 1장', badge: '흰·노랑', symbol: '건(☰) 하늘', meaning: '만물의 시작',
+      id: 1, name: '태극 1장', badge: '흰·노랑', belt: '#facc15', collar: '#1e293b', symbol: '건(☰) 하늘', meaning: '만물의 시작',
       steps: [
-        ['L1','왼앞서기','아래막기','첫 시작은 왼쪽으로 아래막기!'],
+        ['L1','왼앞서기','아래막기','첫 시작은 무조건 왼쪽!'],
         ['L1','오른앞서기','몸통지르기','한 걸음 나가 반대손 지르기'],
         ['R1','오른앞서기','아래막기','뒤로 180° 돌아 오른쪽 아래막기'],
         ['R1','왼앞서기','몸통지르기','나가며 반대손 지르기'],
@@ -409,7 +478,7 @@
       ]
     },
     {
-      id: 2, name: '태극 2장', badge: '노랑·초록', symbol: '태(☱) 연못', meaning: '외유내강',
+      id: 2, name: '태극 2장', badge: '노랑·초록', belt: '#eab308', collar: '#1e293b', symbol: '태(☱) 연못', meaning: '외유내강',
       steps: [
         ['L1','왼앞서기','아래막기','왼쪽 아래막기로 출발'],
         ['L1','오른앞굽이','몸통지르기','2장은 나갈 때 앞굽이!'],
@@ -432,7 +501,7 @@
       ]
     },
     {
-      id: 3, name: '태극 3장', badge: '초록띠', symbol: '이(☲) 불', meaning: '열정과 활기',
+      id: 3, name: '태극 3장', badge: '초록띠', belt: '#22c55e', collar: '#1e293b', symbol: '이(☲) 불', meaning: '열정과 활기',
       steps: [
         ['L1','왼앞서기','아래막기','왼쪽 아래막기'],
         ['L1','오른앞차기','두번지르기','앞차고 몸통 두 번 지르기!'],
@@ -457,7 +526,7 @@
       ]
     },
     {
-      id: 4, name: '태극 4장', badge: '초·파랑', symbol: '진(☳) 우레', meaning: '위엄과 힘',
+      id: 4, name: '태극 4장', badge: '초·파랑', belt: '#38bdf8', collar: '#1e293b', symbol: '진(☳) 우레', meaning: '위엄과 힘',
       steps: [
         ['L1','오른뒷굽이','손날막기','4장 시작은 두손날 막기!'],
         ['L1','오른앞굽이','편손끝 세워찌르기','4장 대표 동작 찌르기'],
@@ -482,7 +551,7 @@
       ]
     },
     {
-      id: 5, name: '태극 5장', badge: '파란띠', symbol: '손(☴) 바람', meaning: '강약 조절',
+      id: 5, name: '태극 5장', badge: '파란띠', belt: '#2563eb', collar: '#1e293b', symbol: '손(☴) 바람', meaning: '강약 조절',
       steps: [
         ['L1','왼앞굽이','아래막기','왼쪽 아래막기'],
         ['L1','왼서기','메주먹 내려치기','발 당기며 쿵! 내려치기'],
@@ -507,7 +576,7 @@
       ]
     },
     {
-      id: 6, name: '태극 6장', badge: '파·빨강', symbol: '감(☵) 물', meaning: '자연스런 흐름',
+      id: 6, name: '태극 6장', badge: '파·빨강', belt: '#f97316', collar: '#1e293b', symbol: '감(☵) 물', meaning: '자연스런 흐름',
       steps: [
         ['L1','왼앞굽이','아래막기','왼쪽 아래막기'],
         ['L1','오른앞차기','바깥막기','차고 뒤로 빼며 바깥막기'],
@@ -531,7 +600,7 @@
       ]
     },
     {
-      id: 7, name: '태극 7장', badge: '빨간띠', symbol: '간(☶) 산', meaning: '묵직한 무게',
+      id: 7, name: '태극 7장', badge: '빨간띠', belt: '#ef4444', collar: '#1e293b', symbol: '간(☶) 산', meaning: '묵직한 무게',
       steps: [
         ['L1','오른범서기','바탕손 안막기','7장 핵심! 호랑이 범서기'],
         ['L1','오른앞차기','몸통안막기','차고 범서기 안막기'],
@@ -561,7 +630,7 @@
       ]
     },
     {
-      id: 8, name: '태극 8장', badge: '빨·검정', symbol: '곤(☷) 땅', meaning: '성숙과 완성',
+      id: 8, name: '태극 8장', badge: '빨·검정', belt: '#111827', collar: '#dc2626', symbol: '곤(☷) 땅', meaning: '성숙과 완성',
       steps: [
         ['L1','오른뒷굽이','거들어막기','8장 시작! 거들어막기'],
         ['L1','왼앞굽이','몸통지르기','앞굽이 지르기'],
@@ -594,7 +663,377 @@
     },
   ];
 
-  // Progress store { [id]: stars (0..3) }
+  // Kid-friendly translation helper
+  function getEasyInfo(stance, tech) {
+    let side = stance.includes('왼') ? '왼발' : stance.includes('오른') ? '오른발' : '';
+    let stanceEasy = '똑바로 서기!';
+    if (stance.includes('앞굽이')) stanceEasy = `${side || '한 발'} 크게 앞으로! 앞무릎 굽혀요`;
+    else if (stance.includes('뒷굽이')) stanceEasy = `${side || '뒤쪽'} 무릎 굽혀서 멋지게 서요`;
+    else if (stance.includes('범서기')) stanceEasy = `호랑이처럼 앞발을 살짝 들고 웅크려요`;
+    else if (stance.includes('주춤서기')) stanceEasy = `말 타듯이 다리를 벌리고 앉아요`;
+    else if (stance.includes('꼬아서기')) stanceEasy = `두 발을 엑스(X)자로 꼬아서 서요`;
+    else if (stance.includes('앞서기')) stanceEasy = `${side || '한 발'} 편하게 한 걸음 앞으로!`;
+    else if (stance.includes('나란히')) stanceEasy = `발을 어깨만큼 나란히 서요`;
+    else if (stance.includes('모아서기')) stanceEasy = `두 발을 딱 붙여 모아요`;
+    else if (stance.includes('앞차기') || stance.includes('옆차기') || stance.includes('돌려차기') || stance.includes('무릎') || stance.includes('두발')) {
+      stanceEasy = `${side ? side + '로 ' : ''}힘차게 발을 뻗어요!`;
+    }
+
+    let title = tech;
+    let tip = stanceEasy;
+    if (tech.includes('두발당성')) { title = '폴짝 뛰어 발차기 팡팡! 🦘'; tip = '공중에서 두 발로 번갈아 앞차기!'; }
+    else if (tech.includes('뛰어앞차기')) { title = '점프! 날아 앞차기! 🚀'; tip = '높이 뛰어올라 앞으로 뻥!'; }
+    else if (tech.includes('돌려차기')) { title = '빙글! 돌려차기 슝! 🌪️'; tip = '몸을 돌려서 옆으로 시원하게 차요!'; }
+    else if (tech.includes('옆차기')) { title = '옆으로 뻥! 옆차기! 💥'; tip = '발날로 옆을 힘껏 밀어 차요!'; }
+    else if (tech.includes('무릎')) { title = '무릎으로 팍! 올리기! ⚡'; tip = '양손으로 당기며 무릎을 번쩍!'; }
+    else if (tech.includes('앞차기') || stance.includes('앞차기') || tech.includes('차고')) {
+      if (tech.includes('두번지르기')) { title = '뻥! 차고 팡! 팡! 두번'; tip = '앞차기 하고 내려와서 주먹 2번!'; }
+      else if (tech.includes('얼굴지르기')) { title = '뻥! 차고 높이 지르기!'; tip = '앞차기 하고 얼굴 쪽으로 쾅!'; }
+      else if (tech.includes('등주먹')) { title = '뻥! 차고 등주먹 톡!'; tip = '차고 내려서 주먹 등으로 톡!'; }
+      else if (tech.includes('바깥막기')) { title = '뻥! 차고 바깥으로 막기'; tip = '차고 내려서 팔을 바깥으로 쓱!'; }
+      else { title = '뻥! 차고 주먹 쾅! 👊'; tip = '앞으로 쭉 차고 내려서 바로 지르기!'; }
+    }
+    else if (tech.includes('아래막고') && tech.includes('지르기')) { title = '아래로 막고 주먹 팡! 🛡️👊'; tip = '한 손은 아래로 쓱, 이어서 쾅!'; }
+    else if (tech.includes('아래막기') && tech.includes('지르기')) { title = '아래로 막고 주먹 팡! 🛡️👊'; tip = '아래로 먼저 막고 바로 반대손 지르기!'; }
+    else if (tech.includes('아래막고 안막기')) { title = '아래 막고! 몸통 막고!'; tip = '두 번 연달아 튼튼하게 막아요!'; }
+    else if (tech.includes('아래막기')) { title = '아래로 쓱~ 막기! 🛡️'; tip = stanceEasy + ' + 팔을 아래로 내려요!'; }
+    else if (tech.includes('얼굴막기') || tech.includes('얼굴 바깥막기')) { title = '머리 위 우산 막기! ☂️'; tip = '팔뚝을 머리 위로 번쩍 올려 막아요!'; }
+    else if (tech.includes('외산틀막기')) { title = '멋진 산(山) 모양 막기! ⛰️'; tip = '한 손은 위, 한 손은 아래로 크게!'; }
+    else if (tech.includes('헤쳐막기')) { title = '양팔 좌악! 열기! 👐'; tip = '두 손을 바깥쪽으로 힘껏 펼 쳐요!'; }
+    else if (tech.includes('가위막기')) { title = '가위처럼 싹둑! 막기 ✂️'; tip = '한 손은 아래, 한 손은 몸통으로!'; }
+    else if (tech.includes('엇걸어')) { title = '두 팔 엑스(X)로 막기! ❌'; tip = '양손을 교차해서 아래를 막아요!'; }
+    else if (tech.includes('제비품')) { title = '머리 막고 목 톡! 치기'; tip = '위쪽은 막고 옆손으로 목을 가볍게!'; }
+    else if (tech.includes('손날')) { title = '손날로 촥! 막고 치기 ✋'; tip = '손가락을 쭉 펴서 칼날처럼 세워요!'; }
+    else if (tech.includes('목치기')) { title = '손날로 옆을 촥! 치기 ✋'; tip = '목을 향해 반듯하게 뻗어 쳐요!'; }
+    else if (tech.includes('팔굽')) { title = '팔꿈치로 팍! 치기 💪'; tip = '팔꿈치를 접어 힘차게 돌려 쳐요!'; }
+    else if (tech.includes('등주먹')) { title = '주먹 등으로 톡! 치기'; tip = '손등 쪽으로 가볍고 빠르게!'; }
+    else if (tech.includes('메주먹')) { title = '망치처럼 쿵! 내려치기 🔨'; tip = '주먹을 위에서 아래로 쿵!'; }
+    else if (tech.includes('바탕손')) { title = '손바닥으로 쭉! 막기 ✋'; tip = '손바닥 아랫부분으로 밀어 막아요!'; }
+    else if (tech.includes('세워찌르기')) { title = '손끝 모아 쭉! 찌르기'; tip = '손가락을 가지런히 펴고 앞으로!'; }
+    else if (tech.includes('턱지르기')) { title = '당기면서 턱으로 팡!'; tip = '상대를 당기듯 주먹을 위로 쭉!'; }
+    else if (tech.includes('제쳐지르기')) { title = '아래서 위로 슥~ 지르기'; tip = '손바닥이 하늘을 보게 올려 질러요!'; }
+    else if (tech.includes('보주먹')) { title = '두 손으로 보물 감싸기 ✨'; tip = '천천히 숨 고르며 손을 모아요!'; }
+    else if (tech.includes('두번지르기')) { title = '주먹 팡! 팡! 두 번! 👊👊'; tip = '왼손·오른손 빠르게 두 번 질러요!'; }
+    else if (tech.includes('안막기') || tech.includes('몸통막기') || tech.includes('거들어') || tech.includes('바깥막기')) {
+      title = '가슴 앞 튼튼하게 막기! 🛡️';
+      tip = '몸통 앞을 지키듯이 팔을 굽혀 막아요!';
+    }
+    else if (tech.includes('지르기')) { title = '앞으로 주먹 팡! 지르기 👊'; tip = stanceEasy + ' + 반대손은 허리에!'; }
+    else if (tech.includes('표적치기')) { title = '손바닥 짝! 맞추기 👏'; tip = '손바닥 과녁에 주먹을 짝!'; }
+    else if (tech.includes('전환')) { title = '살짝 돌아서 다음 준비!'; tip = '발을 꼬아 부드럽게 방향을 바꿔요.'; }
+
+    return { title, tip };
+  }
+
+  // Classify move category for animated character SVG
+  function classifyPose(stance, tech) {
+    const isLeft = stance.includes('왼');
+    const flip = (!isLeft && stance.includes('오른')) ? -1 : 1;
+    let action = 'punch';
+    if (tech.includes('두발당성') || tech.includes('뛰어앞차기')) action = 'jumpKick';
+    else if (tech.includes('돌려차기') || stance.includes('돌려차기')) action = 'roundKick';
+    else if (tech.includes('옆차기') || stance.includes('옆차기')) action = 'sideKick';
+    else if (tech.includes('무릎') || stance.includes('무릎')) action = 'knee';
+    else if (stance.includes('앞차기') || tech.includes('앞차기')) action = 'frontKick';
+    else if (tech.includes('아래막기') && tech.includes('지르기')) action = 'lowPunch';
+    else if (tech.includes('아래막고') && tech.includes('지르기')) action = 'lowPunch';
+    else if (tech.includes('아래막기') || tech.includes('엇걸어')) action = 'lowBlock';
+    else if (tech.includes('얼굴막기') || tech.includes('얼굴 바깥막기')) action = 'highBlock';
+    else if (tech.includes('외산틀')) action = 'santul';
+    else if (tech.includes('헤쳐막기')) action = 'spread';
+    else if (tech.includes('가위막기')) action = 'scissor';
+    else if (tech.includes('손날') || tech.includes('목치기') || tech.includes('제비품')) action = 'knife';
+    else if (tech.includes('팔굽')) action = 'elbow';
+    else if (tech.includes('메주먹')) action = 'hammer';
+    else if (tech.includes('보주먹')) action = 'ready';
+    else if (tech.includes('두번지르기')) action = 'doublePunch';
+    else if (tech.includes('안막기') || tech.includes('바깥막기') || tech.includes('거들어') || tech.includes('바탕손')) action = 'midBlock';
+    else action = 'punch';
+
+    let legMode = 'walk'; // walk | wide | back | tiger | horse | cross
+    if (stance.includes('앞굽이')) legMode = 'wide';
+    else if (stance.includes('뒷굽이')) legMode = 'back';
+    else if (stance.includes('범서기')) legMode = 'tiger';
+    else if (stance.includes('주춤서기')) legMode = 'horse';
+    else if (stance.includes('꼬아서기')) legMode = 'cross';
+    else if (stance.includes('나란히') || stance.includes('모아서기')) legMode = 'stand';
+
+    return { action, legMode, flip };
+  }
+
+  // Cute Taekwondo Kid SVG Generator
+  function buildKidSvg(stance, tech, beltColor = '#facc15', collarColor = '#1e293b', isKiai = false, isMini = false) {
+    const { action, legMode, flip } = classifyPose(stance, tech);
+    const isKick = action === 'frontKick' || action === 'sideKick' || action === 'roundKick' || action === 'jumpKick' || action === 'knee';
+
+    // Leg coordinates (centered around x=110, hip y=126)
+    let legsSvg = '';
+    if (action === 'jumpKick') {
+      legsSvg = `
+        <ellipse cx="110" cy="204" rx="34" ry="7" fill="rgba(0,0,0,0.28)"/>
+        <path d="M98 118 L78 148 L96 156" stroke="#fff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M96 156 L84 166" stroke="#fcd5b5" stroke-width="13" stroke-linecap="round" fill="none"/>
+        <path d="M122 118 L168 92" stroke="#fff" stroke-width="18" stroke-linecap="round" fill="none"/>
+        <circle cx="176" cy="88" r="10" fill="#fcd5b5"/>
+        <path d="M158 66 L190 66 M174 52 L174 82" stroke="#facc15" stroke-width="4" stroke-linecap="round" opacity="0.9"/>
+      `;
+    } else if (action === 'frontKick') {
+      legsSvg = `
+        <ellipse cx="104" cy="202" rx="38" ry="8" fill="rgba(0,0,0,0.3)"/>
+        <path d="M100 128 L94 188" stroke="#fff" stroke-width="18" stroke-linecap="round" fill="none"/>
+        <ellipse cx="94" cy="194" rx="12" ry="7" fill="#fcd5b5"/>
+        <path d="M120 126 L166 96" stroke="#fff" stroke-width="18" stroke-linecap="round" fill="none"/>
+        <ellipse cx="174" cy="92" rx="11" ry="8" fill="#fcd5b5"/>
+        <circle cx="182" cy="88" r="15" stroke="#facc15" stroke-width="3.5" fill="none" stroke-dasharray="6 5"/>
+        <text x="172" y="64" font-size="22">💥</text>
+      `;
+    } else if (action === 'sideKick') {
+      legsSvg = `
+        <ellipse cx="100" cy="202" rx="36" ry="8" fill="rgba(0,0,0,0.3)"/>
+        <path d="M98 128 L90 188" stroke="#fff" stroke-width="18" stroke-linecap="round" fill="none"/>
+        <ellipse cx="89" cy="194" rx="12" ry="7" fill="#fcd5b5"/>
+        <path d="M120 126 L180 116" stroke="#fff" stroke-width="18" stroke-linecap="round" fill="none"/>
+        <ellipse cx="188" cy="115" rx="9" ry="12" fill="#fcd5b5"/>
+        <path d="M150 96 L188 92 M152 138 L186 140" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+      `;
+    } else if (action === 'roundKick') {
+      legsSvg = `
+        <ellipse cx="100" cy="202" rx="36" ry="8" fill="rgba(0,0,0,0.3)"/>
+        <path d="M98 128 L92 188" stroke="#fff" stroke-width="18" stroke-linecap="round" fill="none"/>
+        <ellipse cx="92" cy="194" rx="12" ry="7" fill="#fcd5b5"/>
+        <path d="M118 126 L152 104 L178 88" stroke="#fff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <ellipse cx="184" cy="84" rx="11" ry="7" fill="#fcd5b5"/>
+        <path d="M122 162 Q178 152 190 98" stroke="#facc15" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-dasharray="7 5"/>
+      `;
+    } else if (action === 'knee') {
+      legsSvg = `
+        <ellipse cx="106" cy="202" rx="34" ry="8" fill="rgba(0,0,0,0.3)"/>
+        <path d="M100 128 L94 188" stroke="#fff" stroke-width="18" stroke-linecap="round" fill="none"/>
+        <ellipse cx="94" cy="194" rx="12" ry="7" fill="#fcd5b5"/>
+        <path d="M120 126 L156 122 L144 162" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <ellipse cx="144" cy="168" rx="10" ry="7" fill="#fcd5b5"/>
+        <text x="150" y="114" font-size="22">⚡</text>
+      `;
+    } else if (legMode === 'wide') {
+      legsSvg = `
+        <ellipse cx="110" cy="202" rx="54" ry="8" fill="rgba(0,0,0,0.3)"/>
+        <path d="M98 126 L64 188" stroke="#fff" stroke-width="19" stroke-linecap="round" fill="none"/>
+        <ellipse cx="62" cy="194" rx="13" ry="7" fill="#fcd5b5"/>
+        <path d="M122 126 L154 156 L152 188" stroke="#fff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <ellipse cx="156" cy="194" rx="13" ry="7" fill="#fcd5b5"/>
+      `;
+    } else if (legMode === 'back') {
+      legsSvg = `
+        <ellipse cx="110" cy="202" rx="48" ry="8" fill="rgba(0,0,0,0.3)"/>
+        <path d="M98 126 L74 158 L80 188" stroke="#fff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <ellipse cx="78" cy="194" rx="13" ry="7" fill="#fcd5b5"/>
+        <path d="M122 126 L150 188" stroke="#fff" stroke-width="19" stroke-linecap="round" fill="none"/>
+        <ellipse cx="154" cy="194" rx="13" ry="7" fill="#fcd5b5"/>
+      `;
+    } else if (legMode === 'tiger') {
+      legsSvg = `
+        <ellipse cx="110" cy="202" rx="40" ry="8" fill="rgba(0,0,0,0.3)"/>
+        <path d="M98 126 L80 160 L86 188" stroke="#fff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <ellipse cx="86" cy="194" rx="13" ry="7" fill="#fcd5b5"/>
+        <path d="M120 126 L142 152 L138 182" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="140" cy="190" r="8" fill="#fcd5b5"/>
+      `;
+    } else if (legMode === 'horse') {
+      legsSvg = `
+        <ellipse cx="110" cy="202" rx="54" ry="8" fill="rgba(0,0,0,0.3)"/>
+        <path d="M98 126 L68 158 L72 188" stroke="#fff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <ellipse cx="72" cy="194" rx="12" ry="7" fill="#fcd5b5"/>
+        <path d="M122 126 L152 158 L148 188" stroke="#fff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <ellipse cx="148" cy="194" rx="12" ry="7" fill="#fcd5b5"/>
+      `;
+    } else if (legMode === 'cross') {
+      legsSvg = `
+        <ellipse cx="110" cy="202" rx="34" ry="8" fill="rgba(0,0,0,0.3)"/>
+        <path d="M100 126 L124 188" stroke="#e2e8f0" stroke-width="17" stroke-linecap="round" fill="none"/>
+        <path d="M120 126 L96 188" stroke="#fff" stroke-width="18" stroke-linecap="round" fill="none"/>
+        <ellipse cx="96" cy="194" rx="11" ry="7" fill="#fcd5b5"/>
+        <ellipse cx="124" cy="194" rx="11" ry="7" fill="#fcd5b5"/>
+      `;
+    } else if (legMode === 'stand') {
+      legsSvg = `
+        <ellipse cx="110" cy="202" rx="34" ry="8" fill="rgba(0,0,0,0.3)"/>
+        <path d="M98 126 L96 188" stroke="#fff" stroke-width="18" stroke-linecap="round" fill="none"/>
+        <path d="M122 126 L124 188" stroke="#fff" stroke-width="18" stroke-linecap="round" fill="none"/>
+        <ellipse cx="96" cy="194" rx="12" ry="7" fill="#fcd5b5"/>
+        <ellipse cx="124" cy="194" rx="12" ry="7" fill="#fcd5b5"/>
+      `;
+    } else {
+      // walk stance (앞서기)
+      legsSvg = `
+        <ellipse cx="110" cy="202" rx="44" ry="8" fill="rgba(0,0,0,0.3)"/>
+        <path d="M98 126 L80 188" stroke="#fff" stroke-width="18" stroke-linecap="round" fill="none"/>
+        <ellipse cx="78" cy="194" rx="12" ry="7" fill="#fcd5b5"/>
+        <path d="M122 126 L140 188" stroke="#fff" stroke-width="18" stroke-linecap="round" fill="none"/>
+        <ellipse cx="142" cy="194" rx="12" ry="7" fill="#fcd5b5"/>
+      `;
+    }
+
+    // Arm coordinates + visual motion trail
+    let armsSvg = '';
+    const lShoulder = [84, 86], rShoulder = [136, 86];
+    if (action === 'lowBlock') {
+      armsSvg = `
+        <path d="M${lShoulder[0]} ${lShoulder[1]} L72 112 L88 118" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="88" cy="118" r="8" fill="#fcd5b5"/>
+        <path d="M${rShoulder[0]} ${rShoulder[1]} L154 128 L168 158" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="170" cy="164" r="9" fill="#fcd5b5"/>
+        <path d="M132 96 Q178 118 182 152" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" fill="none" stroke-dasharray="6 4"/>
+        <polygon points="182,162 174,148 190,148" fill="#38bdf8"/>
+      `;
+    } else if (action === 'highBlock') {
+      armsSvg = `
+        <path d="M${lShoulder[0]} ${lShoulder[1]} L72 114 L92 118" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="92" cy="118" r="8" fill="#fcd5b5"/>
+        <path d="M${rShoulder[0]} ${rShoulder[1]} L148 48 L88 32" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="84" cy="31" r="9" fill="#fcd5b5"/>
+        <path d="M74 20 Q110 4 150 22" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" fill="none"/>
+      `;
+    } else if (action === 'midBlock') {
+      armsSvg = `
+        <path d="M${lShoulder[0]} ${lShoulder[1]} L72 114 L92 118" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="92" cy="118" r="8" fill="#fcd5b5"/>
+        <path d="M${rShoulder[0]} ${rShoulder[1]} L156 102 L144 68" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="143" cy="63" r="9" fill="#fcd5b5"/>
+        <path d="M174 88 Q168 58 148 54" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+      `;
+    } else if (action === 'knife') {
+      armsSvg = `
+        <path d="M${lShoulder[0]} ${lShoulder[1]} L76 112 L106 106" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <ellipse cx="110" cy="105" rx="9" ry="5" fill="#fcd5b5"/>
+        <path d="M${rShoulder[0]} ${rShoulder[1]} L166 96 L186 78" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <ellipse cx="192" cy="73" rx="11" ry="5" transform="rotate(-30 192 73)" fill="#fcd5b5"/>
+        <path d="M158 58 L194 50" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round"/>
+      `;
+    } else if (action === 'elbow') {
+      armsSvg = `
+        <path d="M${lShoulder[0]} ${lShoulder[1]} L68 106 L94 114" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="96" cy="114" r="8" fill="#fcd5b5"/>
+        <path d="M${rShoulder[0]} ${rShoulder[1]} L172 86 L136 96" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="132" cy="97" r="8" fill="#fcd5b5"/>
+        <text x="168" y="80" font-size="22">💥</text>
+      `;
+    } else if (action === 'spread' || action === 'santul') {
+      armsSvg = `
+        <path d="M${lShoulder[0]} ${lShoulder[1]} L46 66 L52 46" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="52" cy="40" r="9" fill="#fcd5b5"/>
+        <path d="M${rShoulder[0]} ${rShoulder[1]} L174 106 L168 136" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="168" cy="142" r="9" fill="#fcd5b5"/>
+        <path d="M40 76 L62 76 M162 110 L186 110" stroke="#facc15" stroke-width="4" stroke-linecap="round"/>
+      `;
+    } else if (action === 'scissor') {
+      armsSvg = `
+        <path d="M${lShoulder[0]} ${lShoulder[1]} L68 112 L106 132" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="110" cy="134" r="8" fill="#fcd5b5"/>
+        <path d="M${rShoulder[0]} ${rShoulder[1]} L156 96 L124 84" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="120" cy="82" r="8" fill="#fcd5b5"/>
+      `;
+    } else if (action === 'hammer') {
+      armsSvg = `
+        <path d="M${lShoulder[0]} ${lShoulder[1]} L72 114 L92 118" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="92" cy="118" r="8" fill="#fcd5b5"/>
+        <path d="M${rShoulder[0]} ${rShoulder[1]} L162 56 L166 106" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="166" cy="112" r="10" fill="#fcd5b5"/>
+        <path d="M180 54 L180 100" stroke="#facc15" stroke-width="4" stroke-linecap="round"/>
+        <polygon points="180,108 173,96 187,96" fill="#facc15"/>
+      `;
+    } else if (action === 'ready') {
+      armsSvg = `
+        <path d="M${lShoulder[0]} ${lShoulder[1]} L72 108 L108 108" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M${rShoulder[0]} ${rShoulder[1]} L148 108 L112 108" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="110" cy="108" r="11" fill="#fcd5b5" stroke="#facc15" stroke-width="3"/>
+        <circle cx="110" cy="108" r="22" stroke="#fde047" stroke-width="2.5" fill="none" stroke-dasharray="4 4"/>
+      `;
+    } else if (action === 'lowPunch') {
+      armsSvg = `
+        <path d="M${lShoulder[0]} ${lShoulder[1]} L64 128 L56 154" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="55" cy="159" r="9" fill="#fcd5b5"/>
+        <path d="M${rShoulder[0]} ${rShoulder[1]} L182 88" stroke="#fff" stroke-width="15" stroke-linecap="round" fill="none"/>
+        <circle cx="189" cy="88" r="10" fill="#fcd5b5"/>
+        <text x="180" y="72" font-size="22">💥</text>
+      `;
+    } else if (action === 'doublePunch') {
+      armsSvg = `
+        <path d="M${lShoulder[0]} ${lShoulder[1]} L36 90" stroke="#fff" stroke-width="15" stroke-linecap="round" fill="none"/>
+        <circle cx="30" cy="90" r="9" fill="#fcd5b5"/>
+        <path d="M${rShoulder[0]} ${rShoulder[1]} L184 86" stroke="#fff" stroke-width="15" stroke-linecap="round" fill="none"/>
+        <circle cx="190" cy="86" r="10" fill="#fcd5b5"/>
+        <text x="14" y="74" font-size="18">💥</text>
+        <text x="180" y="70" font-size="22">💥</text>
+      `;
+    } else if (isKick) {
+      // Guard arms during kicks
+      armsSvg = `
+        <path d="M${lShoulder[0]} ${lShoulder[1]} L64 114 L92 108" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="94" cy="108" r="8" fill="#fcd5b5"/>
+        <path d="M${rShoulder[0]} ${rShoulder[1]} L154 108 L138 122" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="136" cy="124" r="8" fill="#fcd5b5"/>
+      `;
+    } else {
+      // straight punch (몸통지르기)
+      armsSvg = `
+        <path d="M${lShoulder[0]} ${lShoulder[1]} L72 114 L92 118" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="92" cy="118" r="8" fill="#fcd5b5"/>
+        <path d="M${rShoulder[0]} ${rShoulder[1]} L184 88" stroke="#fff" stroke-width="15" stroke-linecap="round" fill="none"/>
+        <circle cx="191" cy="88" r="10" fill="#fcd5b5"/>
+        <path d="M168 68 L188 74 M170 108 L188 102" stroke="#facc15" stroke-width="4" stroke-linecap="round"/>
+        <text x="178" y="66" font-size="22">💥</text>
+      `;
+    }
+
+    const mouth = isKiai
+      ? `<ellipse cx="110" cy="60" rx="8" ry="6.5" fill="#dc2626"/>
+         <path d="M104 56 Q110 54 116 56" stroke="#fff" stroke-width="2" fill="none"/>`
+      : `<path d="M103 58 Q110 64 117 58" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round" fill="none"/>`;
+
+    const brows = isKiai
+      ? `<path d="M94 42 L104 46 M126 42 L116 46" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>`
+      : `<path d="M95 43 Q100 40 104 43 M116 43 Q120 40 125 43" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round" fill="none"/>`;
+
+    const kiaiBubble = (!isMini && isKiai)
+      ? `<g><rect x="8" y="10" width="76" height="32" rx="14" fill="#f43f5e"/>
+         <text x="46" y="31" text-anchor="middle" fill="#fff" font-size="16" font-weight="900">야압!!</text></g>`
+      : '';
+
+    const yShift = action === 'jumpKick' ? -16 : 0;
+
+    return `
+      <svg class="${isMini ? '' : 'char-svg char-pop'}" viewBox="0 0 220 220" aria-label="${stance} ${tech}">
+        ${kiaiBubble}
+        <g transform="translate(${flip === -1 ? 220 : 0}, ${yShift}) scale(${flip}, 1)">
+          ${legsSvg}
+          <!-- Dobok torso -->
+          <rect x="82" y="76" width="56" height="58" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+          <!-- V-neck collar -->
+          <path d="M95 76 L110 104 L125 76" stroke="${collarColor}" stroke-width="6" stroke-linejoin="round" fill="none"/>
+          <!-- Belt -->
+          <rect x="80" y="114" width="60" height="11" rx="4" fill="${beltColor}" stroke="rgba(0,0,0,0.25)" stroke-width="1"/>
+          <path d="M110 122 L98 152 M112 122 L126 150" stroke="${beltColor}" stroke-width="8" stroke-linecap="round"/>
+          <rect x="103" y="115" width="14" height="10" rx="3" fill="${beltColor}" stroke="rgba(0,0,0,0.35)" stroke-width="1"/>
+          <!-- Head -->
+          <circle cx="110" cy="48" r="26" fill="#fcd5b5" stroke="#e5b894" stroke-width="1.5"/>
+          <!-- Hair -->
+          <path d="M84 44 C84 22 136 22 136 44 C132 34 118 28 110 30 C98 28 88 34 84 44 Z" fill="#1e293b"/>
+          <path d="M88 36 Q98 26 112 31 Q124 27 132 36" stroke="#334155" stroke-width="3" fill="none"/>
+          <!-- Eyes & rosy cheeks -->
+          <circle cx="100" cy="50" r="3.4" fill="#1e293b"/>
+          <circle cx="120" cy="50" r="3.4" fill="#1e293b"/>
+          <circle cx="99" cy="48.8" r="1.2" fill="#fff"/>
+          <circle cx="119" cy="48.8" r="1.2" fill="#fff"/>
+          <ellipse cx="93" cy="56" rx="4.5" ry="2.6" fill="#fb7185" opacity="0.45"/>
+          <ellipse cx="127" cy="56" rx="4.5" ry="2.6" fill="#fb7185" opacity="0.45"/>
+          ${brows}
+          ${mouth}
+          ${armsSvg}
+        </g>
+      </svg>`;
+  }
+
+  // Progress store
   let progress = {};
   try { progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}') || {}; } catch (e) {}
   function saveProgress() {
@@ -620,22 +1059,44 @@
   let autoTimer = null;
   let speed = 1.0;
   let voiceOn = true;
+  let easyVoice = true;
 
-  // Speech
-  function speak(text) {
-    if (!voiceOn || !('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ko-KR';
-      u.rate = speed * 1.02;
-      window.speechSynthesis.speak(u);
-    } catch (e) {}
+  // ====== iOS Safari Audio Fix ======
+  let actx = null;
+  let audioUnlocked = false;
+  let koVoice = null;
+
+  function findKoreanVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const vs = window.speechSynthesis.getVoices() || [];
+    const ko = vs.filter(v => (v.lang || '').toLowerCase().startsWith('ko'));
+    if (!ko.length) return null;
+    return ko.find(v => /yuna|sora|heami|korean/i.test(v.name)) || ko[0];
+  }
+  if ('speechSynthesis' in window) {
+    koVoice = findKoreanVoice();
+    window.speechSynthesis.onvoiceschanged = () => { koVoice = findKoreanVoice(); };
   }
 
-  // Web Audio chime
-  let actx = null;
-  function tone(freq, dur = 0.14, type = 'triangle') {
+  function unlockAudio() {
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+    } catch (e) {}
+    if (!audioUnlocked && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.resume();
+        const warm = new SpeechSynthesisUtterance(' ');
+        warm.lang = 'ko-KR';
+        warm.volume = 0.01;
+        warm.rate = 2;
+        window.speechSynthesis.speak(warm);
+        audioUnlocked = true;
+      } catch (e) {}
+    }
+  }
+
+  function tone(freq, dur = 0.14, type = 'triangle', vol = 0.28) {
     try {
       if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
       if (actx.state === 'suspended') actx.resume();
@@ -643,12 +1104,58 @@
       const o = actx.createOscillator(), g = actx.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, now);
       g.gain.setValueAtTime(0.001, now);
-      g.gain.exponentialRampToValueAtTime(0.2, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(vol, now + 0.015);
       g.gain.exponentialRampToValueAtTime(0.001, now + dur);
       o.connect(g); g.connect(actx.destination);
       o.start(now); o.stop(now + dur + 0.02);
     } catch (e) {}
   }
+
+  let speakTimer = null;
+  function speak(text, isKiai = false) {
+    unlockAudio();
+    if (!voiceOn) return;
+    // Always give crisp audio cue so even if iOS TTS is muted/delayed user hears beat!
+    if (isKiai) {
+      tone(523, 0.09, 'sawtooth', 0.22);
+      setTimeout(() => tone(784, 0.24, 'triangle', 0.26), 90);
+    } else {
+      tone(587, 0.08, 'triangle', 0.18);
+    }
+
+    if (!('speechSynthesis' in window)) return;
+    try {
+      if (speakTimer) clearTimeout(speakTimer);
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.resume();
+      speakTimer = setTimeout(() => {
+        try {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'ko-KR';
+          if (!koVoice) koVoice = findKoreanVoice();
+          if (koVoice) u.voice = koVoice;
+          u.rate = speed * 0.98;
+          u.pitch = isKiai ? 1.18 : 1.05;
+          u.volume = 1.0;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }, 65);
+    } catch (e) {}
+  }
+
+  // Test sound button
+  document.getElementById('btnTestSound').onclick = () => {
+    unlockAudio();
+    tone(523, 0.11, 'triangle', 0.32);
+    setTimeout(() => tone(659, 0.11, 'triangle', 0.32), 110);
+    setTimeout(() => tone(784, 0.2, 'triangle', 0.34), 220);
+    document.getElementById('soundStatus').innerHTML = '✅ <b>소리 켜짐!</b> 이제 동작을 누르면 구령이 나와요.';
+    speak('태권도 품새 준비! 소리 잘 들리나요?', false);
+  };
+
+  // Unlock audio on first page tap anywhere
+  document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+  document.addEventListener('click', unlockAudio, { once: true });
 
   // Mini confetti
   const fxc = document.getElementById('fx'), fxg = fxc.getContext('2d');
@@ -725,15 +1232,19 @@
     const s = curCh.steps[stepIdx];
     const p = POS[s[0]] || POS.F1;
     const isKiai = !!s[4];
+    const easy = getEasyInfo(s[1], s[2]);
 
     document.getElementById('stepNum').textContent = `${stepIdx + 1} / ${curCh.steps.length}`;
-    document.getElementById('stepCard').classList.toggle('kiai', isKiai);
+    document.getElementById('heroStage').classList.toggle('kiai', isKiai);
     document.getElementById('kiaiBadge').classList.toggle('hidden', !isKiai);
-    document.getElementById('stepArrow').textContent = p.arrow;
-    document.getElementById('stepDirText').textContent = p.dir;
-    document.getElementById('stepMove').textContent = s[2];
-    document.getElementById('stepStance').textContent = s[1];
-    document.getElementById('stepTip').textContent = s[3];
+    document.getElementById('heroChar').innerHTML = buildKidSvg(s[1], s[2], curCh.belt, curCh.collar, isKiai, false);
+
+    document.getElementById('stepDirChip').textContent = `${p.arrow} ${p.dir}`;
+    document.getElementById('easyTitle').textContent = easy.title;
+    document.getElementById('easyDesc').textContent = easy.tip;
+    document.getElementById('formalStance').textContent = s[1];
+    document.getElementById('formalMove').textContent = s[2];
+    document.getElementById('mapTip').textContent = `사범님 팁: ${s[3]}`;
 
     const seg = document.getElementById('activeSeg');
     seg.setAttribute('x1', p.x1); seg.setAttribute('y1', p.y1);
@@ -752,9 +1263,14 @@
     });
 
     if (shouldSpeak) {
-      speak(`${stepIdx + 1}번, ${s[1]}, ${s[2]}${isKiai ? ', 기합 야압!' : ''}`);
+      const cleanEasy = easy.title.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+      const spoken = easyVoice
+        ? `${stepIdx + 1}번, ${p.shortDir}! ${cleanEasy}${isKiai ? '! 기합 야압!' : ''}`
+        : `${stepIdx + 1}번, ${s[1]}, ${s[2]}${isKiai ? '! 기합 야압!' : ''}`;
+      speak(spoken, isKiai);
     }
   }
+
   function stopAuto() {
     if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
     document.getElementById('btnAutoPlay').textContent = '▶ 자동 구령 재생';
@@ -772,9 +1288,10 @@
   document.getElementById('btnSpeakNow').onclick = () => renderLearn(true);
   document.getElementById('btnAutoPlay').onclick = () => {
     if (autoTimer) { stopAuto(); return; }
+    unlockAudio();
     document.getElementById('btnAutoPlay').textContent = '⏸ 일시정지';
     renderLearn(true);
-    const interval = Math.round(2800 / speed);
+    const interval = Math.round(3000 / speed);
     autoTimer = setInterval(() => {
       if (stepIdx < curCh.steps.length - 1) {
         stepIdx++;
@@ -782,7 +1299,7 @@
       } else {
         stopAuto();
         tone(784, 0.25); burst();
-        speak(`${curCh.name} 완주! 정말 멋져요!`);
+        speak(`${curCh.name} 완주! 정말 멋져요!`, false);
       }
     }, interval);
   };
@@ -793,6 +1310,10 @@
       if (autoTimer) { stopAuto(); document.getElementById('btnAutoPlay').click(); }
     };
   });
+  document.getElementById('btnEasyVoice').onclick = (e) => {
+    easyVoice = !easyVoice;
+    e.currentTarget.textContent = easyVoice ? '😊 쉬운 말 구령' : '🥋 정식 용어 구령';
+  };
   document.getElementById('btnVoiceToggle').onclick = (e) => {
     voiceOn = !voiceOn;
     e.currentTarget.textContent = voiceOn ? '🎙 음성 ON' : '🔇 음성 OFF';
@@ -801,7 +1322,7 @@
   document.getElementById('btnStamp').onclick = () => {
     addStars(curCh.id, Math.max(1, progress[curCh.id] || 1));
     tone(880, 0.22); burst();
-    speak(`${curCh.name} 별 도장 쾅!`);
+    speak(`${curCh.name} 별 도장 쾅!`, false);
   };
 
   // QUIZ MODE
@@ -827,10 +1348,12 @@
     const cur = curCh.steps[stepI];
     const ans = curCh.steps[stepI + 1];
     const cp = POS[cur[0]] || POS.F1;
+    const curEasy = getEasyInfo(cur[1], cur[2]);
 
     document.getElementById('qLabel').textContent = `${stepI + 1}번 다음(${stepI + 2}번) 동작은?`;
-    document.getElementById('qCur').textContent = `${cp.arrow} ${cur[1]} · ${cur[2]}`;
-    document.getElementById('qSub').textContent = cur[3];
+    document.getElementById('qChar').innerHTML = buildKidSvg(cur[1], cur[2], curCh.belt, curCh.collar, !!cur[4], true);
+    document.getElementById('qCur').textContent = `${cp.arrow} ${curEasy.title}`;
+    document.getElementById('qSub').textContent = `${cur[1]} · ${cur[2]}`;
 
     const decoys = shuffle(curCh.steps.filter((st, idx) =>
       idx !== stepI + 1 && (st[2] !== ans[2] || st[1] !== ans[1])
@@ -841,9 +1364,15 @@
     box.innerHTML = '';
     choices.forEach(c => {
       const p = POS[c[0]] || POS.F1;
+      const eInfo = getEasyInfo(c[1], c[2]);
       const b = document.createElement('button');
       b.className = 'opt';
-      b.innerHTML = `<span class="opt-arrow">${p.arrow}</span><span><div>${c[2]}</div><div style="font-size:12px;color:#94a3b8;font-weight:700;">${c[1]}</div></span>`;
+      b.innerHTML = `
+        <div class="opt-mini-svg">${buildKidSvg(c[1], c[2], curCh.belt, curCh.collar, !!c[4], true)}</div>
+        <div>
+          <div class="opt-easy">${p.arrow} ${eInfo.title}</div>
+          <div class="opt-formal">${c[1]} · ${c[2]}</div>
+        </div>`;
       b.onclick = () => {
         if (qLocked) return;
         qLocked = true;
@@ -857,7 +1386,8 @@
           qStreak = 0;
           b.classList.add('wrong');
           tone(220, 0.22, 'sawtooth');
-          document.getElementById('qFeedback').innerHTML = `<span style="color:#fb7185;">아쉬워요! 정답은 '${ans[1]} · ${ans[2]}'</span>`;
+          const ae = getEasyInfo(ans[1], ans[2]);
+          document.getElementById('qFeedback').innerHTML = `<span style="color:#fb7185;">아쉬워요! 정답은 '${ae.title}'</span>`;
           Array.from(box.children).forEach(el => {
             if (el.textContent.includes(ans[2]) && el.textContent.includes(ans[1])) el.classList.add('correct');
           });
@@ -909,9 +1439,12 @@
         d.textContent = `${oStart + i + 1}번 동작`;
       } else {
         const p = POS[item.s[0]] || POS.F1;
+        const eInfo = getEasyInfo(item.s[1], item.s[2]);
         const ok = item.key === i;
         d.className = 'slot filled' + (checked ? (ok ? ' good' : ' bad') : '');
-        d.innerHTML = `<span>${oStart + i + 1}.</span><span>${p.arrow}</span><span>${item.s[2]} (${item.s[1]})</span>`;
+        d.innerHTML = `<div class="opt-mini-svg" style="width:44px;height:44px;">${buildKidSvg(item.s[1], item.s[2], curCh.belt, curCh.collar, !!item.s[4], true)}</div>
+          <div><div style="font-size:13px;font-weight:900;">${oStart + i + 1}. ${p.arrow} ${eInfo.title}</div>
+          <div style="font-size:11px;color:#94a3b8;">${item.s[1]} · ${item.s[2]}</div></div>`;
       }
       slots.appendChild(d);
     }
@@ -921,11 +1454,17 @@
     oPoolItems.forEach(item => {
       const used = oPicked.includes(item);
       const p = POS[item.s[0]] || POS.F1;
+      const eInfo = getEasyInfo(item.s[1], item.s[2]);
       const b = document.createElement('button');
       b.className = 'opt';
       b.disabled = used;
       b.style.opacity = used ? '0.32' : '1';
-      b.innerHTML = `<span class="opt-arrow">${p.arrow}</span><span><div>${item.s[2]}</div><div style="font-size:12px;color:#94a3b8;font-weight:700;">${item.s[1]}</div></span>`;
+      b.innerHTML = `
+        <div class="opt-mini-svg">${buildKidSvg(item.s[1], item.s[2], curCh.belt, curCh.collar, !!item.s[4], true)}</div>
+        <div>
+          <div class="opt-easy">${p.arrow} ${eInfo.title}</div>
+          <div class="opt-formal">${item.s[1]} · ${item.s[2]}</div>
+        </div>`;
       b.onclick = () => {
         if (oPicked.length >= 4 || used) return;
         oPicked.push(item);
