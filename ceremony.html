@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>TK ARENA · 승급·승품 합격 발표 쇼</title>
+<style>
+  :root {
+    --bg: #070913;
+    --panel: #11162a;
+    --panel-2: #18203c;
+    --line: rgba(255,255,255,0.12);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #facc15;
+    --belt: #facc15;
+    --belt-glow: rgba(250,204,21,0.55);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* Background fireworks canvas */
+  #fxCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 5;
+  }
+
+  /* Ambient radial stage glow */
+  .stage-bg {
+    position: fixed; inset: 0; z-index: 1;
+    background:
+      radial-gradient(ellipse 65% 55% at 50% 42%, rgba(99,102,241,0.22), transparent 70%),
+      radial-gradient(ellipse 45% 35% at 50% 85%, rgba(250,204,21,0.12), transparent 70%),
+      linear-gradient(180deg, #050712 0%, #0b1024 55%, #070913 100%);
+    transition: background 0.6s ease;
+  }
+  .stage-bg.revealed {
+    background:
+      radial-gradient(ellipse 62% 52% at 50% 42%, var(--belt-glow), transparent 68%),
+      radial-gradient(ellipse 80% 40% at 50% 100%, rgba(255,255,255,0.08), transparent 70%),
+      linear-gradient(180deg, #050712 0%, #101630 55%, #050712 100%);
+  }
+
+  /* Flash overlay */
+  #flash {
+    position: fixed; inset: 0; z-index: 8; pointer-events: none;
+    background: #fff; opacity: 0; transition: opacity 0.45s ease;
+  }
+  #flash.on { opacity: 0.72; transition: opacity 0.04s ease; }
+
+  /* Top subtle bar */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 22px;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .topbar.hidden-ui { opacity: 0; pointer-events: none; transform: translateY(-100%); }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 800; letter-spacing: 0.04em;
+  }
+  .brand-badge {
+    background: linear-gradient(135deg, #facc15, #f97316);
+    color: #090d1a; padding: 5px 11px; border-radius: 999px;
+    font-size: 13px; font-weight: 900;
+  }
+  .brand-dojang { font-size: 16px; color: #e2e8f0; }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    border: 1px solid var(--line); background: rgba(17,22,42,0.78);
+    color: var(--text); padding: 8px 14px; border-radius: 12px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .btn:hover { background: rgba(30,41,72,0.92); border-color: rgba(255,255,255,0.28); }
+  .btn:active { transform: scale(0.96); }
+  .btn-gold {
+    background: linear-gradient(135deg, #facc15, #f59e0b);
+    color: #090d1a; border: none; font-weight: 900;
+    box-shadow: 0 6px 24px rgba(245,158,11,0.35);
+  }
+  .btn-gold:hover { background: linear-gradient(135deg, #fde047, #fbbf24); }
+  .btn-danger { color: #fca5a5; border-color: rgba(248,113,113,0.35); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+
+  /* Center stage */
+  .stage {
+    position: relative; z-index: 10;
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 72px 24px 96px;
+    text-align: center;
+  }
+
+  /* IDLE / TITLE */
+  .title-screen { max-width: 780px; }
+  .title-kicker {
+    display: inline-block; padding: 7px 18px; border-radius: 999px;
+    border: 1px solid rgba(250,204,21,0.45);
+    background: rgba(250,204,21,0.1);
+    color: #fde047; font-size: 15px; font-weight: 800; letter-spacing: 0.08em;
+    margin-bottom: 18px;
+  }
+  .title-main {
+    font-size: clamp(36px, 6.2vw, 76px);
+    font-weight: 900; line-height: 1.12; margin: 0 0 14px;
+    background: linear-gradient(180deg, #ffffff 0%, #fef08a 60%, #f59e0b 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    text-shadow: 0 8px 40px rgba(245,158,11,0.2);
+  }
+  .title-sub {
+    font-size: clamp(16px, 2.2vw, 22px); color: #cbd5e1; margin: 0 0 32px;
+  }
+  .title-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .title-cta .btn { padding: 14px 28px; font-size: 17px; border-radius: 16px; }
+
+  /* READY MYSTERY */
+  .mystery-wrap { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+  .mystery-order {
+    font-size: 16px; font-weight: 800; color: #cbd5e1;
+    padding: 6px 16px; border-radius: 999px;
+    background: rgba(255,255,255,0.08); border: 1px solid var(--line);
+  }
+  .mystery-ring {
+    width: clamp(170px, 24vw, 260px); height: clamp(170px, 24vw, 260px);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(250,204,21,0.2), rgba(99,102,241,0.08) 70%);
+    border: 4px solid rgba(250,204,21,0.6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(72px, 10vw, 120px); font-weight: 900; color: #fde047;
+    box-shadow: 0 0 60px rgba(250,204,21,0.28);
+    animation: pulseRing 1.4s ease-in-out infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 40px rgba(250,204,21,0.25); }
+    50% { transform: scale(1.06); box-shadow: 0 0 80px rgba(250,204,21,0.55); }
+  }
+  .mystery-text {
+    font-size: clamp(24px, 4vw, 44px); font-weight: 900; color: #fff;
+  }
+
+  /* COUNTDOWN 3-2-1 */
+  .countdown-num {
+    font-size: clamp(150px, 32vw, 340px);
+    font-weight: 900; line-height: 1;
+    background: linear-gradient(180deg, #fff 0%, #fde047 55%, #f97316 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 45px rgba(245,158,11,0.65));
+    animation: countPop 0.85s cubic-bezier(.16,1,.3,1) both;
+  }
+  @keyframes countPop {
+    0% { transform: scale(2.2); opacity: 0; }
+    35% { transform: scale(0.95); opacity: 1; }
+    55% { transform: scale(1.05); opacity: 1; }
+    100% { transform: scale(0.92); opacity: 0.92; }
+  }
+
+  /* REVEAL CARD */
+  .reveal-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 18px;
+    animation: revealBurst 0.65s cubic-bezier(.16,1,.3,1) both;
+  }
+  @keyframes revealBurst {
+    0% { transform: scale(0.35) rotate(-4deg); opacity: 0; }
+    55% { transform: scale(1.06) rotate(1deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+  .reveal-kicker {
+    font-size: clamp(15px, 2vw, 22px); font-weight: 900;
+    color: #fde047; letter-spacing: 0.14em; text-transform: uppercase;
+    text-shadow: 0 2px 16px rgba(250,204,21,0.5);
+  }
+  .photo-frame {
+    position: relative;
+    width: clamp(200px, 29vw, 330px);
+    height: clamp(200px, 29vw, 330px);
+    border-radius: 50%;
+    padding: 9px;
+    background: conic-gradient(from 0deg, var(--belt), #ffffff, var(--belt), #f59e0b, var(--belt));
+    box-shadow: 0 0 80px var(--belt-glow), 0 18px 60px rgba(0,0,0,0.55);
+    animation: spinGlow 6s linear infinite;
+  }
+  .photo-inner {
+    width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
+    background: #131b35;
+    display: flex; align-items: center; justify-content: center;
+    animation: counterSpin 6s linear infinite;
+  }
+  @keyframes spinGlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes counterSpin { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+  .photo-inner img {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  .photo-fallback {
+    font-size: clamp(72px, 11vw, 128px);
+  }
+  .crown {
+    position: absolute; top: -30px; left: 50%; transform: translateX(-50%);
+    font-size: clamp(40px, 5vw, 60px);
+    filter: drop-shadow(0 6px 14px rgba(0,0,0,0.5));
+    animation: counterSpin 6s linear infinite;
+    display: none;
+  }
+  .photo-frame.with-crown .crown { display: block; }
+  .reveal-name {
+    font-size: clamp(42px, 7.2vw, 88px);
+    font-weight: 900; line-height: 1.05; letter-spacing: -0.01em;
+    color: #fff;
+    text-shadow: 0 6px 32px rgba(0,0,0,0.6), 0 0 28px var(--belt-glow);
+  }
+  .belt-ribbon {
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 12px 32px; border-radius: 999px;
+    background: var(--belt);
+    color: #0b1020;
+    font-size: clamp(24px, 3.8vw, 44px);
+    font-weight: 900;
+    box-shadow: 0 10px 36px var(--belt-glow);
+    border: 3px solid rgba(255,255,255,0.65);
+  }
+  .belt-ribbon.dark-text { color: #0b1020; }
+  .belt-ribbon.light-text { color: #ffffff; }
+  .reveal-msg {
+    font-size: clamp(16px, 2.2vw, 24px); color: #e2e8f0; font-weight: 700;
+    margin-top: 2px;
+  }
+
+  /* Bottom control bar */
+  .controls {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 16px 20px;
+    background: linear-gradient(180deg, transparent, rgba(5,7,18,0.86));
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    flex-wrap: wrap;
+  }
+  .controls.hidden-ui { opacity: 0; pointer-events: none; transform: translateY(100%); }
+  .ctrl-progress {
+    font-size: 13px; color: #cbd5e1; font-weight: 700;
+    padding: 0 10px;
+  }
+  .hint-pill {
+    position: fixed; bottom: 14px; right: 16px; z-index: 25;
+    font-size: 11px; color: rgba(255,255,255,0.45);
+    pointer-events: none;
+  }
+
+  /* Drawer / Modal for managing students */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(3,5,14,0.78); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 780px; max-height: 90vh;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 22px; overflow: hidden;
+    display: flex; flex-direction: column;
+    box-shadow: 0 28px 90px rgba(0,0,0,0.65);
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; border-bottom: 1px solid var(--line);
+    background: var(--panel-2);
+  }
+  .modal-head h2 { margin: 0; font-size: 18px; }
+  .modal-body { padding: 18px 20px; overflow-y: auto; flex: 1; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 700; }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: #0a0f20; color: var(--text);
+    font-size: 14px; font-family: inherit;
+  }
+  .field textarea { min-height: 76px; resize: vertical; }
+  .card-box {
+    background: rgba(255,255,255,0.03); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px; margin-bottom: 14px;
+  }
+  .list-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; border-radius: 12px;
+    background: rgba(255,255,255,0.04); border: 1px solid var(--line);
+    margin-bottom: 8px;
+  }
+  .list-thumb {
+    width: 46px; height: 46px; border-radius: 50%; overflow: hidden;
+    background: #1e293b; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; border: 2px solid var(--line);
+  }
+  .list-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .list-meta { flex: 1; min-width: 0; }
+  .list-name { font-weight: 800; font-size: 15px; }
+  .list-grade { font-size: 12px; color: #fde047; font-weight: 700; margin-top: 2px; }
+  .list-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+  .photo-preview {
+    width: 58px; height: 58px; border-radius: 50%; overflow: hidden;
+    background: #0a0f20; border: 2px dashed var(--line);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+  .photo-preview img { width: 100%; height: 100%; object-fit: cover; }
+  .row-flex { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .empty-state { text-align: center; padding: 28px 12px; color: var(--muted); font-size: 14px; }
+  .toast {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    z-index: 60; background: #1e293b; color: #fff;
+    border: 1px solid rgba(250,204,21,0.45);
+    padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+  }
+  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="stage-bg" id="stageBg"></div>
+<canvas id="fxCanvas"></canvas>
+<div id="flash"></div>
+<div class="toast" id="toast"></div>
+
+<header class="topbar" id="topbar">
+  <div class="brand">
+    <span class="brand-badge">TK ARENA</span>
+    <span class="brand-dojang" id="dojangTitle">우리 태권도장</span>
+  </div>
+  <div class="top-actions">
+    <button class="btn" id="btnManage">👥 명단 관리 (<span id="countBadge">0</span>)</button>
+    <button class="btn" id="btnSound">🔊 소리 ON</button>
+    <button class="btn" id="btnFullscreen">⛶ 전체화면</button>
+    <button class="btn" id="btnHideUI" title="단축키 H">👁 버튼 숨김</button>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+  <!-- IDLE -->
+  <section class="title-screen" id="viewIdle">
+    <div class="title-kicker">PROMOTION CEREMONY · 승급·승품 발표</div>
+    <h1 class="title-main" id="idleHeadline">자랑스러운 합격자를<br>발표합니다!</h1>
+    <p class="title-sub" id="idleSub">빔에 띄워 놓고 버튼 한 번이면 3 · 2 · 1 카운트다운과 함께 얼굴·합격 등급·폭죽이 터집니다.</p>
+    <div class="title-cta">
+      <button class="btn btn-gold" id="btnStartShow">🎆 발표 시작하기</button>
+      <button class="btn" id="btnOpenManage2">👥 명단 넣기 / 편집</button>
+      <button class="btn" id="btnLoadSample">✨ 샘플 3명 넣기</button>
+    </div>
+  </section>
+
+  <!-- READY (MYSTERY) -->
+  <section class="mystery-wrap hidden" id="viewReady">
+    <div class="mystery-order" id="readyOrder">1 / 3 번째 합격자</div>
+    <div class="mystery-ring">?</div>
+    <div class="mystery-text">다음 합격자는 누구일까요?</div>
+  </section>
+
+  <!-- COUNTDOWN -->
+  <section class="hidden" id="viewCount">
+    <div class="countdown-num" id="countNum">3</div>
+  </section>
+
+  <!-- REVEAL -->
+  <section class="reveal-wrap hidden" id="viewReveal">
+    <div class="reveal-kicker" id="revealKicker">🎉 CONGRATULATIONS 🎉</div>
+    <div class="photo-frame with-crown" id="photoFrame">
+      <div class="crown">👑</div>
+      <div class="photo-inner" id="revealPhotoInner">
+        <span class="photo-fallback">🥋</span>
+      </div>
+    </div>
+    <div class="reveal-name" id="revealName">김태권</div>
+    <div class="belt-ribbon" id="revealBelt">1품 합격!</div>
+    <div class="reveal-msg" id="revealMsg">정말 멋졌어요! 앞으로도 파이팅!</div>
+  </section>
+
+  <!-- FINALE -->
+  <section class="title-screen hidden" id="viewFinale">
+    <div class="title-kicker">GRAND FINALE</div>
+    <h1 class="title-main">모두 합격을<br>축하합니다!</h1>
+    <p class="title-sub" id="finaleSub">오늘의 자랑스러운 합격자 전원 발표가 끝났습니다.</p>
+    <div class="title-cta">
+      <button class="btn btn-gold" id="btnFinaleBurst">🎆 피날레 폭죽 한 번 더!</button>
+      <button class="btn" id="btnRestart">↩ 처음부터 다시</button>
+    </div>
+  </section>
+</main>
+
+<nav class="controls" id="controls">
+  <button class="btn" id="btnPrev">← 이전</button>
+  <span class="ctrl-progress" id="progressText">대기 중</span>
+  <button class="btn btn-gold" id="btnAction">▶ 시작 (Space)</button>
+  <button class="btn" id="btnReplayFx">🎆 폭죽 (R)</button>
+  <button class="btn" id="btnSaveCard">📸 인증샷 저장</button>
+  <button class="btn" id="btnHome">🏠 대기화면</button>
+</nav>
+<div class="hint-pill" id="hintPill">단축키: Space/→ 다음 · ← 이전 · R 폭죽 · F 전체화면 · H 버튼 토글</div>
+
+<!-- Manage Modal -->
+<div class="modal-backdrop" id="manageModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>👥 합격자 명단 & 설정</h2>
+      <button class="btn btn-sm" id="btnCloseManage">닫기 ✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="card-box">
+        <div class="grid-2">
+          <div class="field">
+            <label>도장 이름 (TK ARENA 공통)</label>
+            <input id="inputDojang" placeholder="예: 우리 태권도장" />
+          </div>
+          <div class="field">
+            <label>기본 축하 문구</label>
+            <input id="inputDefaultMsg" placeholder="예: 자랑스러운 합격! 앞으로도 파이팅!" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div style="font-weight:800; margin-bottom:10px;">➕ 합격자 추가</div>
+        <div class="row-flex" style="margin-bottom:10px;">
+          <div class="photo-preview" id="newPhotoPreview">🥋</div>
+          <div style="flex:1; min-width:200px;">
+            <div class="grid-2">
+              <div class="field">
+                <label>이름</label>
+                <input id="newName" placeholder="예: 김민준" />
+              </div>
+              <div class="field">
+                <label>합격 등급</label>
+                <select id="newGrade">
+                  <option>노란띠</option>
+                  <option>초록띠</option>
+                  <option>파란띠</option>
+                  <option>밤띠</option>
+                  <option>빨간띠</option>
+                  <option selected>1품</option>
+                  <option>2품</option>
+                  <option>3품</option>
+                  <option>4품</option>
+                  <option>1단</option>
+                  <option>2단</option>
+                  <option>3단</option>
+                  <option>4단</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div class="field">
+            <label>얼굴 사진 (기기에만 저장·서버 미전송)</label>
+            <input type="file" id="newPhoto" accept="image/*" />
+          </div>
+          <div class="field">
+            <label>개별 한마디 (비워두면 기본 문구)</label>
+            <input id="newMsg" placeholder="예: 품새 절도가 최고였어!" />
+          </div>
+        </div>
+        <div class="row-flex">
+          <button class="btn btn-gold" id="btnAddStudent">명단에 추가</button>
+          <button class="btn" id="btnToggleBulk">📋 여러 명 한 번에 붙여넣기</button>
+          <button class="btn" id="btnImportAttendance">🔄 출석부에서 불러오기</button>
+        </div>
+        <div id="bulkBox" class="hidden" style="margin-top:12px;">
+          <div class="field">
+            <label>한 줄에 한 명씩 `이름, 등급` 형태로 붙여넣기</label>
+            <textarea id="bulkText" placeholder="김민준, 1품&#10;이서연, 파란띠&#10;박지호, 2품"></textarea>
+          </div>
+          <button class="btn btn-gold btn-sm" id="btnApplyBulk" style="margin-top:6px;">일괄 추가</button>
+        </div>
+      </div>
+
+      <div class="row-flex" style="justify-content:space-between; margin-bottom:10px;">
+        <div style="font-weight:800;">등록된 합격자 (<span id="listCount">0</span>명)</div>
+        <div class="row-flex">
+          <button class="btn btn-sm" id="btnExport">💾 백업 저장</button>
+          <label class="btn btn-sm" style="cursor:pointer;">
+            📂 불러오기 <input type="file" id="inputImport" accept="application/json" style="display:none;" />
+          </label>
+          <button class="btn btn-sm btn-danger" id="btnClearAll">전체 비우기</button>
+        </div>
+      </div>
+      <div id="studentList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STORE_KEY = 'tk_ceremony_v1';
+  const DOJANG_KEY = 'tk_dojang_name';
+
+  const BELT_STYLES = {
+    '노란띠': { color: '#facc15', glow: 'rgba(250,204,21,0.58)', light: false },
+    '초록띠': { color: '#22c55e', glow: 'rgba(34,197,94,0.58)', light: false },
+    '파란띠': { color: '#3b82f6', glow: 'rgba(59,130,246,0.62)', light: true },
+    '밤띠':   { color: '#a16207', glow: 'rgba(180,83,9,0.60)', light: true },
+    '빨간띠': { color: '#ef4444', glow: 'rgba(239,68,68,0.62)', light: true },
+    '1품':    { color: '#fb923c', glow: 'rgba(251,146,60,0.62)', light: false },
+    '2품':    { color: '#facc15', glow: 'rgba(250,204,21,0.68)', light: false },
+    '3품':    { color: '#c084fc', glow: 'rgba(192,132,252,0.65)', light: false },
+    '4품':    { color: '#f43f5e', glow: 'rgba(244,63,94,0.68)', light: true },
+    '1단':    { color: '#e2e8f0', glow: 'rgba(226,232,240,0.58)', light: false },
+    '2단':    { color: '#fbbf24', glow: 'rgba(251,191,36,0.65)', light: false },
+    '3단':    { color: '#38bdf8', glow: 'rgba(56,189,248,0.65)', light: false },
+    '4단':    { color: '#fb7185', glow: 'rgba(251,113,133,0.68)', light: true },
+  };
+
+  let state = {
+    students: [],
+    defaultMsg: '정말 멋졌어요! 자랑스러운 합격 축하합니다!',
+  };
+  let soundOn = true;
+  let mode = 'idle'; // idle | ready | countdown | reveal | finale
+  let idx = 0;
+  let countdownTimer = null;
+  let pendingPhoto = '';
+  let uiHidden = false;
+
+  // Load saved data
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.students)) state.students = parsed.students;
+        if (parsed.defaultMsg) state.defaultMsg = parsed.defaultMsg;
+      }
+    } catch (e) {}
+    const dn = localStorage.getItem(DOJANG_KEY) || '우리 태권도장';
+    document.getElementById('dojangTitle').textContent = dn;
+    document.getElementById('inputDojang').value = dn;
+    document.getElementById('inputDefaultMsg').value = state.defaultMsg;
+    renderList();
+  }
+  function saveState() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    } catch (e) {
+      toast('저장 공간이 부족해요. 사진 수를 줄여 주세요!');
+    }
+    updateCounts();
+  }
+  function updateCounts() {
+    document.getElementById('countBadge').textContent = state.students.length;
+    document.getElementById('listCount').textContent = state.students.length;
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  // Web Audio effects
+  let audioCtx = null;
+  function getCtx() {
+    if (!soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function playTick(num) {
+    const ctx = getCtx(); if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    const freqs = { 3: 330, 2: 440, 1: 587 };
+    osc.frequency.setValueAtTime(freqs[num] || 440, now);
+    osc.frequency.exponentialRampToValueAtTime((freqs[num] || 440) * 1.15, now + 0.14);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.32, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.38);
+
+    // Subtle drumroll pulse
+    const noiseLen = Math.floor(ctx.sampleRate * 0.12);
+    const buf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < noiseLen; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / noiseLen);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 180;
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(0.18, now);
+    src.connect(f); f.connect(ng); ng.connect(ctx.destination);
+    src.start(now);
+  }
+  function playFanfare() {
+    const ctx = getCtx(); if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = i === 3 ? 'sawtooth' : 'triangle';
+      const t = now + i * 0.11;
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.exponentialRampToValueAtTime(i === 3 ? 0.16 : 0.22, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, t + (i === 3 ? 1.15 : 0.45));
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 1.2);
+    });
+    // Pop boom
+    playBoom();
+    setTimeout(playBoom, 260);
+    setTimeout(playBoom, 560);
+  }
+  function playBoom() {
+    const ctx = getCtx(); if (!ctx) return;
+    const now = ctx.currentTime;
+    const len = Math.floor(ctx.sampleRate * 0.35);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.4);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 620;
+    const gain = ctx.createGain(); gain.gain.value = 0.28;
+    src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    src.start(now);
+  }
+
+  // Fireworks & Confetti Engine
+  const canvas = document.getElementById('fxCanvas');
+  const cx = canvas.getContext('2d');
+  let particles = [];
+  let confetti = [];
+  let rockets = [];
+  let fxRunning = false;
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  const FX_COLORS = ['#facc15', '#fb923c', '#f43f5e', '#38bdf8', '#a855f7', '#4ade80', '#ffffff', '#fde047'];
+
+  function spawnFirework(x, y, color) {
+    const count = 64 + Math.floor(Math.random() * 32);
+    const base = color || FX_COLORS[Math.floor(Math.random() * FX_COLORS.length)];
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.14;
+      const spd = 2.2 + Math.random() * 6.5;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        alpha: 1,
+        decay: 0.011 + Math.random() * 0.012,
+        color: Math.random() < 0.28 ? '#ffffff' : base,
+        size: 2.2 + Math.random() * 2.8,
+        trail: [],
+      });
+    }
+  }
+  function spawnConfetti(count = 140) {
+    for (let i = 0; i < count; i++) {
+      confetti.push({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * canvas.height * 0.4,
+        w: 7 + Math.random() * 8,
+        h: 4 + Math.random() * 5,
+        vx: (Math.random() - 0.5) * 3.5,
+        vy: 2.5 + Math.random() * 4.2,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.22,
+        color: FX_COLORS[Math.floor(Math.random() * FX_COLORS.length)],
+        life: 1,
+      });
+    }
+  }
+  function triggerCelebration(waves = 5) {
+    flashScreen();
+    spawnConfetti(160);
+    const w = canvas.width, h = canvas.height;
+    spawnFirework(w * 0.5, h * 0.3, '#facc15');
+    for (let i = 1; i <= waves; i++) {
+      setTimeout(() => {
+        spawnFirework(w * (0.16 + Math.random() * 0.68), h * (0.16 + Math.random() * 0.36));
+        if (i % 2 === 0) spawnFirework(w * (0.16 + Math.random() * 0.68), h * (0.18 + Math.random() * 0.38));
+      }, i * 340);
+    }
+    ensureFxLoop();
+  }
+  function flashScreen() {
+    const f = document.getElementById('flash');
+    f.classList.add('on');
+    setTimeout(() => f.classList.remove('on'), 90);
+  }
+  function ensureFxLoop() {
+    if (fxRunning) return;
+    fxRunning = true;
+    requestAnimationFrame(fxLoop);
+  }
+  function fxLoop() {
+    cx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.trail.push([p.x, p.y]);
+      if (p.trail.length > 5) p.trail.shift();
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.085;
+      p.vx *= 0.985;
+      p.alpha -= p.decay;
+      if (p.alpha <= 0) { particles.splice(i, 1); continue; }
+      if (p.trail.length > 1) {
+        cx.beginPath();
+        cx.moveTo(p.trail[0][0], p.trail[0][1]);
+        for (const pt of p.trail) cx.lineTo(pt[0], pt[1]);
+        cx.strokeStyle = p.color;
+        cx.globalAlpha = p.alpha * 0.4;
+        cx.lineWidth = p.size * 0.7;
+        cx.stroke();
+      }
+      cx.beginPath();
+      cx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      cx.fillStyle = p.color;
+      cx.globalAlpha = p.alpha;
+      cx.fill();
+    }
+
+    for (let i = confetti.length - 1; i >= 0; i--) {
+      const c = confetti[i];
+      c.x += c.vx + Math.sin(c.y * 0.025) * 0.9;
+      c.y += c.vy;
+      c.rot += c.vrot;
+      if (c.y > canvas.height + 30) { confetti.splice(i, 1); continue; }
+      cx.save();
+      cx.translate(c.x, c.y);
+      cx.rotate(c.rot);
+      cx.globalAlpha = 0.92;
+      cx.fillStyle = c.color;
+      cx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+      cx.restore();
+    }
+
+    cx.globalAlpha = 1;
+    if (particles.length > 0 || confetti.length > 0 || rockets.length > 0) {
+      requestAnimationFrame(fxLoop);
+    } else {
+      fxRunning = false;
+    }
+  }
+
+  // View Switching
+  function setView(nextMode) {
+    mode = nextMode;
+    clearTimeout(countdownTimer);
+    ['viewIdle', 'viewReady', 'viewCount', 'viewReveal', 'viewFinale'].forEach(id => {
+      document.getElementById(id).classList.add('hidden');
+    });
+    const bg = document.getElementById('stageBg');
+    bg.classList.remove('revealed');
+
+    const pText = document.getElementById('progressText');
+    const actionBtn = document.getElementById('btnAction');
+
+    if (mode === 'idle') {
+      document.getElementById('viewIdle').classList.remove('hidden');
+      pText.textContent = state.students.length ? `총 ${state.students.length}명 대기 중` : '명단을 먼저 넣어 주세요';
+      actionBtn.textContent = '▶ 발표 시작 (Space)';
+    } else if (mode === 'ready') {
+      const s = state.students[idx];
+      document.getElementById('viewReady').classList.remove('hidden');
+      document.getElementById('readyOrder').textContent = `${idx + 1} / ${state.students.length} 번째 합격자`;
+      pText.textContent = `${idx + 1} / ${state.students.length}`;
+      actionBtn.textContent = '🎆 3·2·1 발표! (Space)';
+    } else if (mode === 'countdown') {
+      document.getElementById('viewCount').classList.remove('hidden');
+      pText.textContent = `${idx + 1} / ${state.students.length} · 발표 중`;
+      actionBtn.textContent = '발표 중…';
+    } else if (mode === 'reveal') {
+      const s = state.students[idx];
+      const bs = BELT_STYLES[s.grade] || BELT_STYLES['1품'];
+      document.documentElement.style.setProperty('--belt', bs.color);
+      document.documentElement.style.setProperty('--belt-glow', bs.glow);
+      bg.classList.add('revealed');
+      document.getElementById('viewReveal').classList.remove('hidden');
+
+      const inner = document.getElementById('revealPhotoInner');
+      inner.innerHTML = '';
+      if (s.photo) {
+        const img = document.createElement('img');
+        img.src = s.photo;
+        img.alt = s.name;
+        inner.appendChild(img);
+      } else {
+        inner.innerHTML = '<span class="photo-fallback">🥋</span>';
+      }
+      document.getElementById('revealName').textContent = s.name;
+      const ribbon = document.getElementById('revealBelt');
+      ribbon.textContent = `${s.grade} 합격!`;
+      ribbon.className = 'belt-ribbon ' + (bs.light ? 'light-text' : 'dark-text');
+      document.getElementById('revealMsg').textContent = s.msg || state.defaultMsg;
+
+      pText.textContent = `${idx + 1} / ${state.students.length} · 합격 공개`;
+      actionBtn.textContent = idx < state.students.length - 1 ? '다음 합격자 → (Space)' : '🎉 피날레로 (Space)';
+
+      playFanfare();
+      triggerCelebration(5);
+    } else if (mode === 'finale') {
+      bg.classList.add('revealed');
+      document.getElementById('viewFinale').classList.remove('hidden');
+      document.getElementById('finaleSub').textContent = `오늘 합격한 ${state.students.length}명 모두 정말 고생했어요!`;
+      pText.textContent = '피날레!';
+      actionBtn.textContent = '↩ 처음부터';
+      playFanfare();
+      triggerCelebration(7);
+    }
+  }
+
+  function startCountdown() {
+    if (!state.students.length) { toast('명단을 먼저 추가해 주세요!'); return; }
+    setView('countdown');
+    const numEl = document.getElementById('countNum');
+    let n = 3;
+    const step = () => {
+      if (mode !== 'countdown') return;
+      numEl.textContent = n;
+      numEl.style.animation = 'none';
+      void numEl.offsetWidth;
+      numEl.style.animation = 'countPop 0.85s cubic-bezier(.16,1,.3,1) both';
+      playTick(n);
+      if (n > 1) {
+        n--;
+        countdownTimer = setTimeout(step, 880);
+      } else {
+        countdownTimer = setTimeout(() => setView('reveal'), 880);
+      }
+    };
+    step();
+  }
+
+  function nextAction() {
+    if (!state.students.length) {
+      openManage();
+      return;
+    }
+    if (mode === 'idle') { idx = 0; setView('ready'); }
+    else if (mode === 'ready') { startCountdown(); }
+    else if (mode === 'countdown') { setView('reveal'); }
+    else if (mode === 'reveal') {
+      if (idx < state.students.length - 1) { idx++; setView('ready'); }
+      else { setView('finale'); }
+    }
+    else if (mode === 'finale') { idx = 0; setView('idle'); }
+  }
+  function prevAction() {
+    if (!state.students.length) return;
+    if (mode === 'finale') { idx = state.students.length - 1; setView('ready'); }
+    else if (idx > 0) { idx--; setView('ready'); }
+    else { setView('idle'); }
+  }
+
+  // Controls
+  document.getElementById('btnStartShow').onclick = () => {
+    if (!state.students.length) { loadSample(); }
+    idx = 0;
+    setView('ready');
+  };
+  document.getElementById('btnAction').onclick = nextAction;
+  document.getElementById('btnPrev').onclick = prevAction;
+  document.getElementById('btnReplayFx').onclick = () => { playFanfare(); triggerCelebration(4); };
+  document.getElementById('btnFinaleBurst').onclick = () => { playFanfare(); triggerCelebration(7); };
+  document.getElementById('btnRestart').onclick = () => { idx = 0; setView('ready'); };
+  document.getElementById('btnHome').onclick = () => setView('idle');
+  document.getElementById('btnSound').onclick = (e) => {
+    soundOn = !soundOn;
+    e.currentTarget.textContent = soundOn ? '🔊 소리 ON' : '🔇 소리 OFF';
+  };
+  document.getElementById('btnFullscreen').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  };
+  function toggleUI() {
+    uiHidden = !uiHidden;
+    document.getElementById('topbar').classList.toggle('hidden-ui', uiHidden);
+    document.getElementById('controls').classList.toggle('hidden-ui', uiHidden);
+    document.getElementById('btnHideUI').textContent = uiHidden ? '👁 버튼 보기' : '👁 버튼 숨김';
+  }
+  document.getElementById('btnHideUI').onclick = toggleUI;
+
+  // Save reveal slide as PNG certificate card
+  document.getElementById('btnSaveCard').onclick = async () => {
+    if (mode !== 'reveal' || !state.students[idx]) {
+      toast('합격 공개 화면에서 저장할 수 있어요!');
+      return;
+    }
+    const s = state.students[idx];
+    const bs = BELT_STYLES[s.grade] || BELT_STYLES['1품'];
+    const c = document.createElement('canvas');
+    c.width = 1080; c.height = 1350;
+    const g = c.getContext('2d');
+
+    const grad = g.createLinearGradient(0, 0, 0, 1350);
+    grad.addColorStop(0, '#070a18');
+    grad.addColorStop(0.5, '#131a36');
+    grad.addColorStop(1, '#070a18');
+    g.fillStyle = grad; g.fillRect(0, 0, 1080, 1350);
+
+    const glow = g.createRadialGradient(540, 560, 40, 540, 560, 460);
+    glow.addColorStop(0, bs.glow);
+    glow.addColorStop(1, 'transparent');
+    g.fillStyle = glow; g.fillRect(0, 0, 1080, 1350);
+
+    // Stars
+    for (let i = 0; i < 90; i++) {
+      g.fillStyle = FX_COLORS[i % FX_COLORS.length];
+      g.globalAlpha = 0.4 + Math.random() * 0.6;
+      g.beginPath();
+      g.arc(Math.random() * 1080, Math.random() * 1350, 2 + Math.random() * 5, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+
+    const dojang = document.getElementById('dojangTitle').textContent;
+    g.fillStyle = '#fde047';
+    g.font = 'bold 34px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    g.textAlign = 'center';
+    g.fillText(`${dojang} · 승급·승품 합격`, 540, 128);
+
+    g.fillStyle = '#ffffff';
+    g.font = 'bold 54px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    g.fillText('🎉 CONGRATULATIONS 🎉', 540, 215);
+
+    // Photo circle
+    g.save();
+    g.beginPath(); g.arc(540, 540, 250, 0, Math.PI * 2);
+    g.fillStyle = bs.color; g.fill();
+    g.beginPath(); g.arc(540, 540, 232, 0, Math.PI * 2);
+    g.clip();
+    g.fillStyle = '#18203c'; g.fillRect(300, 300, 480, 480);
+    if (s.photo) {
+      await new Promise(res => {
+        const img = new Image();
+        img.onload = () => {
+          const ratio = Math.max(464 / img.width, 464 / img.height);
+          const iw = img.width * ratio, ih = img.height * ratio;
+          g.drawImage(img, 540 - iw / 2, 540 - ih / 2, iw, ih);
+          res();
+        };
+        img.onerror = res;
+        img.src = s.photo;
+      });
+    } else {
+      g.font = '200px sans-serif';
+      g.fillText('🥋', 540, 610);
+    }
+    g.restore();
+
+    g.fillStyle = '#ffffff';
+    g.font = '900 108px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    g.fillText(s.name, 540, 935);
+
+    // Ribbon pill
+    g.fillStyle = bs.color;
+    const rw = 460, rh = 112, rx = 540 - rw / 2, ry = 995;
+    g.beginPath();
+    g.roundRect(rx, ry, rw, rh, 56);
+    g.fill();
+    g.fillStyle = bs.light ? '#ffffff' : '#0b1020';
+    g.font = '900 58px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    g.fillText(`${s.grade} 합격!`, 540, 1070);
+
+    g.fillStyle = '#e2e8f0';
+    g.font = 'bold 34px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    g.fillText(s.msg || state.defaultMsg, 540, 1190);
+
+    g.fillStyle = '#94a3b8';
+    g.font = 'bold 26px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    g.fillText(`TK ARENA · ${new Date().toLocaleDateString('ko-KR')}`, 540, 1280);
+
+    const a = document.createElement('a');
+    a.href = c.toDataURL('image/png');
+    a.download = `합격_${s.name}_${s.grade}.png`;
+    a.click();
+    toast('합격 인증샷 이미지를 저장했어요!');
+  };
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (document.getElementById('manageModal').classList.contains('open')) return;
+    if (e.code === 'Space' || e.code === 'ArrowRight' || e.code === 'Enter') {
+      e.preventDefault(); nextAction();
+    } else if (e.code === 'ArrowLeft') {
+      e.preventDefault(); prevAction();
+    } else if (e.key === 'r' || e.key === 'R') {
+      playFanfare(); triggerCelebration(4);
+    } else if (e.key === 'f' || e.key === 'F') {
+      document.getElementById('btnFullscreen').click();
+    } else if (e.key === 'h' || e.key === 'H') {
+      toggleUI();
+    }
+  });
+
+  // Manage Modal
+  const modal = document.getElementById('manageModal');
+  const openManage = () => modal.classList.add('open');
+  const closeManage = () => modal.classList.remove('open');
+  document.getElementById('btnManage').onclick = openManage;
+  document.getElementById('btnOpenManage2').onclick = openManage;
+  document.getElementById('btnCloseManage').onclick = closeManage;
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeManage(); });
+
+  document.getElementById('inputDojang').addEventListener('input', (e) => {
+    const v = e.target.value.trim() || '우리 태권도장';
+    localStorage.setItem(DOJANG_KEY, v);
+    document.getElementById('dojangTitle').textContent = v;
+  });
+  document.getElementById('inputDefaultMsg').addEventListener('input', (e) => {
+    state.defaultMsg = e.target.value;
+    saveState();
+  });
+
+  // Photo resize helper (keeps localStorage lean)
+  document.getElementById('newPhoto').addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 420;
+        const c = document.createElement('canvas');
+        const ratio = Math.min(max / img.width, max / img.height, 1);
+        c.width = Math.round(img.width * ratio);
+        c.height = Math.round(img.height * ratio);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        pendingPhoto = c.toDataURL('image/jpeg', 0.82);
+        document.getElementById('newPhotoPreview').innerHTML = `<img src="${pendingPhoto}" alt="미리보기" />`;
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('btnAddStudent').onclick = () => {
+    const name = document.getElementById('newName').value.trim();
+    if (!name) { toast('이름을 입력해 주세요!'); return; }
+    const grade = document.getElementById('newGrade').value;
+    const msg = document.getElementById('newMsg').value.trim();
+    state.students.push({
+      id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      name, grade, msg, photo: pendingPhoto,
+    });
+    document.getElementById('newName').value = '';
+    document.getElementById('newMsg').value = '';
+    document.getElementById('newPhoto').value = '';
+    pendingPhoto = '';
+    document.getElementById('newPhotoPreview').textContent = '🥋';
+    saveState();
+    renderList();
+    toast(`${name} (${grade}) 추가 완료!`);
+  };
+
+  document.getElementById('btnToggleBulk').onclick = () => {
+    document.getElementById('bulkBox').classList.toggle('hidden');
+  };
+  document.getElementById('btnApplyBulk').onclick = () => {
+    const lines = document.getElementById('bulkText').value.split('\n').map(l => l.trim()).filter(Boolean);
+    let added = 0;
+    for (const line of lines) {
+      const parts = line.split(/[,\t/]+/).map(p => p.trim());
+      if (!parts[0]) continue;
+      state.students.push({
+        id: Date.now() + '-' + added + '-' + Math.random().toString(36).slice(2, 5),
+        name: parts[0],
+        grade: parts[1] || '1품',
+        msg: parts[2] || '',
+        photo: '',
+      });
+      added++;
+    }
+    document.getElementById('bulkText').value = '';
+    document.getElementById('bulkBox').classList.add('hidden');
+    saveState(); renderList();
+    toast(`${added}명을 한 번에 추가했어요!`);
+  };
+
+  // Pull from attendance.html localStorage if available
+  document.getElementById('btnImportAttendance').onclick = () => {
+    try {
+      const candidates = ['tk_att_students_v1', 'tk_students', 'tk_attendance_students'];
+      let found = null;
+      for (const k of candidates) {
+        const raw = localStorage.getItem(k);
+        if (raw) { found = JSON.parse(raw); break; }
+      }
+      if (!found) {
+        // Scan any localStorage key containing students
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.includes('student')) {
+            const p = JSON.parse(localStorage.getItem(k));
+            if (Array.isArray(p) && p.length && p[0].name) { found = p; break; }
+          }
+        }
+      }
+      if (!Array.isArray(found) || !found.length) {
+        toast('출석부 데이터가 없어요. 같은 브라우저에서 먼저 등록해 주세요!');
+        return;
+      }
+      let added = 0;
+      for (const st of found) {
+        if (!st.name) continue;
+        const grade = st.belt === '품띠' ? `${Math.min(4, (Number(st.poom) || 1))}품` : (st.belt || '1품');
+        state.students.push({
+          id: Date.now() + '-att-' + added,
+          name: st.name,
+          grade,
+          msg: '',
+          photo: st.cardPhoto || st.photo || '',
+        });
+        added++;
+      }
+      saveState(); renderList();
+      toast(`출석부에서 ${added}명을 불러왔어요!`);
+    } catch (e) {
+      toast('불러오기 중 오류가 났어요.');
+    }
+  };
+
+  function loadSample() {
+    state.students = [
+      { id: 's1', name: '김태권', grade: '1품', msg: '기합과 품새가 정말 멋졌어요!', photo: '' },
+      { id: 's2', name: '이서연', grade: '파란띠', msg: '끝까지 포기하지 않은 최고의 도전!', photo: '' },
+      { id: 's3', name: '박지호', grade: '2품', msg: '도장의 자랑스러운 에이스 축하해요!', photo: '' },
+    ];
+    saveState(); renderList();
+    toast('샘플 합격자 3명을 넣었어요!');
+  }
+  document.getElementById('btnLoadSample').onclick = () => { loadSample(); };
+
+  function renderList() {
+    const box = document.getElementById('studentList');
+    updateCounts();
+    if (!state.students.length) {
+      box.innerHTML = '<div class="empty-state">아직 등록된 합격자가 없어요. 위에서 추가하거나 샘플 3명을 넣어 보세요!</div>';
+      return;
+    }
+    box.innerHTML = '';
+    state.students.forEach((s, i) => {
+      const div = document.createElement('div');
+      div.className = 'list-item';
+      div.innerHTML = `
+        <div class="list-thumb">${s.photo ? `<img src="${s.photo}" alt="${s.name}">` : '🥋'}</div>
+        <div class="list-meta">
+          <div class="list-name">${i + 1}. ${escapeHtml(s.name)}</div>
+          <div class="list-grade">${escapeHtml(s.grade)} 합격 ${s.msg ? `· ${escapeHtml(s.msg)}` : ''}</div>
+        </div>
+        <div class="list-actions">
+          <button class="btn btn-sm" data-act="play" data-i="${i}">▶ 바로 발표</button>
+          <button class="btn btn-sm" data-act="up" data-i="${i}">↑</button>
+          <button class="btn btn-sm" data-act="down" data-i="${i}">↓</button>
+          <button class="btn btn-sm btn-danger" data-act="del" data-i="${i}">삭제</button>
+        </div>`;
+      box.appendChild(div);
+    });
+    box.querySelectorAll('button').forEach(btn => {
+      btn.onclick = () => {
+        const i = Number(btn.dataset.i);
+        const act = btn.dataset.act;
+        if (act === 'del') { state.students.splice(i, 1); saveState(); renderList(); }
+        else if (act === 'up' && i > 0) {
+          [state.students[i - 1], state.students[i]] = [state.students[i], state.students[i - 1]];
+          saveState(); renderList();
+        } else if (act === 'down' && i < state.students.length - 1) {
+          [state.students[i + 1], state.students[i]] = [state.students[i], state.students[i + 1]];
+          saveState(); renderList();
+        } else if (act === 'play') {
+          idx = i; closeManage(); setView('ready');
+        }
+      };
+    });
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  document.getElementById('btnExport').onclick = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `TK-ARENA-합격자명단-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    toast('명단 백업 파일을 저장했어요!');
+  };
+  document.getElementById('inputImport').addEventListener('change', (e) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const p = JSON.parse(r.result);
+        if (Array.isArray(p.students)) {
+          state = { students: p.students, defaultMsg: p.defaultMsg || state.defaultMsg };
+          saveState(); renderList();
+          toast(`${state.students.length}명 명단을 복원했어요!`);
+        }
+      } catch (err) { toast('백업 파일 형식을 확인해 주세요!'); }
+    };
+    r.readAsText(f);
+  });
+  document.getElementById('btnClearAll').onclick = () => {
+    if (!state.students.length) return;
+    if (!confirm('등록된 합격자 명단을 전부 비울까요?')) return;
+    state.students = [];
+    saveState(); renderList();
+    setView('idle');
+    toast('명단을 비웠어요.');
+  };
+
+  loadState();
+  setView('idle');
+})();
+</script>
+</body>
+</html>
