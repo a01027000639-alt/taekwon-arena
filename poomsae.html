@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>TK ARENA · 품새 암기 게임</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-2: #26334a;
+    --line: rgba(255,255,255,0.1);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --gold: #facc15;
+    --sky: #38bdf8;
+    --green: #22c55e;
+    --red: #f43f5e;
+    --purple: #a855f7;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 14px 16px 60px; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 900; font-size: 18px; }
+  .badge {
+    background: linear-gradient(135deg, #facc15, #f97316); color: #090d1a;
+    font-size: 11px; font-weight: 900; padding: 4px 10px; border-radius: 999px;
+  }
+  .dojang-pill {
+    font-size: 12px; color: #cbd5e1; background: var(--card);
+    border: 1px solid var(--line); padding: 5px 11px; border-radius: 999px;
+  }
+
+  /* Chapter selector grid */
+  .chapters {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 520px) { .chapters { grid-template-columns: repeat(2, 1fr); } }
+  .ch-btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--text);
+    border-radius: 14px; padding: 10px 8px; cursor: pointer; text-align: center;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    position: relative;
+  }
+  .ch-btn:active { transform: scale(0.96); }
+  .ch-btn.active {
+    background: linear-gradient(135deg, rgba(250,204,21,0.22), rgba(249,115,22,0.18));
+    border-color: var(--gold);
+    box-shadow: 0 0 22px rgba(250,204,21,0.22);
+  }
+  .ch-title { font-weight: 900; font-size: 15px; }
+  .ch-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .ch-stars { font-size: 12px; margin-top: 4px; letter-spacing: 1px; }
+
+  /* Mode tabs */
+  .tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    margin-bottom: 14px;
+  }
+  .tab {
+    border: 1px solid var(--line); background: var(--card); color: var(--muted);
+    padding: 11px 6px; border-radius: 12px; font-weight: 800; font-size: 13px;
+    cursor: pointer; text-align: center;
+  }
+  .tab.active {
+    background: #38bdf8; color: #081224; border-color: #38bdf8;
+  }
+
+  /* Main card */
+  .panel {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 20px; padding: 18px; margin-bottom: 14px;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.28);
+  }
+  .info-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+  }
+  .info-title { font-weight: 900; font-size: 20px; }
+  .info-meta { font-size: 12px; color: #fde047; font-weight: 700; }
+
+  /* Wang-ja floor diagram */
+  .stage-grid {
+    display: grid; grid-template-columns: 165px 1fr; gap: 14px; align-items: center;
+  }
+  @media (max-width: 560px) { .stage-grid { grid-template-columns: 1fr; } }
+
+  .map-box {
+    background: #0b1224; border: 1px solid var(--line); border-radius: 16px;
+    padding: 12px; text-align: center;
+  }
+  .map-label { font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
+  .wang-svg { width: 132px; height: 132px; display: block; margin: 0 auto; }
+
+  .step-card {
+    background: linear-gradient(145deg, #16233d, #0f1a30);
+    border: 2px solid rgba(56,189,248,0.35);
+    border-radius: 18px; padding: 18px; text-align: center;
+    min-height: 168px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 6px;
+    position: relative;
+  }
+  .step-card.kiai {
+    border-color: #f43f5e;
+    background: linear-gradient(145deg, #3b1325, #1e1026);
+    box-shadow: 0 0 28px rgba(244,63,94,0.3);
+  }
+  .step-num {
+    position: absolute; top: 10px; left: 14px;
+    font-size: 13px; font-weight: 900; color: #fde047;
+  }
+  .kiai-badge {
+    position: absolute; top: 10px; right: 12px;
+    background: #f43f5e; color: #fff; font-size: 11px; font-weight: 900;
+    padding: 3px 9px; border-radius: 999px;
+  }
+  .step-arrow { font-size: 42px; line-height: 1; }
+  .step-dir-text { font-size: 12px; color: #7dd3fc; font-weight: 800; }
+  .step-move { font-size: clamp(20px, 4vw, 28px); font-weight: 900; color: #fff; }
+  .step-stance { font-size: 13px; color: #cbd5e1; font-weight: 700; }
+  .step-tip {
+    font-size: 12px; color: #fde047; background: rgba(250,204,21,0.12);
+    padding: 4px 10px; border-radius: 999px; margin-top: 4px;
+  }
+
+  /* Controls */
+  .ctrl-row {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    justify-content: center; margin-top: 14px;
+  }
+  .btn {
+    border: 1px solid var(--line); background: var(--card-2); color: var(--text);
+    padding: 10px 15px; border-radius: 12px; font-size: 14px; font-weight: 800;
+    cursor: pointer; transition: transform 0.1s ease, background 0.15s ease;
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn-gold {
+    background: linear-gradient(135deg, #facc15, #f59e0b); color: #0b1020; border: none;
+  }
+  .btn-sky { background: #38bdf8; color: #081224; border: none; }
+  .btn-green { background: #22c55e; color: #052e16; border: none; }
+  .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 9px; }
+  .speed-group { display: flex; gap: 4px; background: #0b1224; padding: 3px; border-radius: 10px; border: 1px solid var(--line); }
+  .speed-btn {
+    border: none; background: transparent; color: var(--muted);
+    padding: 5px 9px; border-radius: 7px; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .speed-btn.active { background: #38bdf8; color: #081224; }
+
+  /* Progress strip */
+  .dots {
+    display: flex; flex-wrap: wrap; gap: 5px; margin-top: 14px; justify-content: center;
+  }
+  .dot {
+    width: 24px; height: 24px; border-radius: 7px; font-size: 11px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    background: #0b1224; color: var(--muted); border: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .dot.current { background: var(--gold); color: #0b1020; border-color: var(--gold); }
+  .dot.done { background: rgba(34,197,94,0.22); color: #86efac; border-color: rgba(34,197,94,0.4); }
+  .dot.is-kiai { box-shadow: inset 0 0 0 1.5px #f43f5e; }
+
+  /* Quiz styles */
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #0b1224; border: 1px solid var(--line);
+    padding: 10px 14px; border-radius: 12px; margin-bottom: 14px;
+    font-size: 14px; font-weight: 800;
+  }
+  .quiz-prompt {
+    background: #0b1224; border: 1px solid rgba(250,204,21,0.3);
+    border-radius: 16px; padding: 16px; text-align: center; margin-bottom: 12px;
+  }
+  .quiz-label { font-size: 12px; color: var(--gold); font-weight: 800; margin-bottom: 6px; }
+  .quiz-cur { font-size: 20px; font-weight: 900; }
+  .quiz-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .options {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  @media (max-width: 520px) { .options { grid-template-columns: 1fr; } }
+  .opt {
+    border: 2px solid var(--line); background: #16233d; color: var(--text);
+    border-radius: 14px; padding: 14px 12px; cursor: pointer; text-align: left;
+    font-size: 14px; font-weight: 800; transition: all 0.12s ease;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .opt:active { transform: scale(0.97); }
+  .opt.correct { background: rgba(34,197,94,0.28); border-color: #22c55e; }
+  .opt.wrong { background: rgba(244,63,94,0.28); border-color: #f43f5e; }
+  .opt-arrow { font-size: 24px; flex-shrink: 0; }
+  .feedback {
+    text-align: center; font-size: 15px; font-weight: 900; min-height: 24px;
+    margin-top: 12px;
+  }
+
+  /* Order puzzle */
+  .order-slots {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  .slot {
+    min-height: 54px; border: 2px dashed rgba(255,255,255,0.22);
+    border-radius: 12px; padding: 8px 10px; display: flex; align-items: center;
+    gap: 8px; font-size: 13px; font-weight: 800; color: var(--muted);
+    background: #0b1224;
+  }
+  .slot.filled { border-style: solid; border-color: #38bdf8; color: #fff; background: #16233d; }
+  .slot.good { border-color: #22c55e; background: rgba(34,197,94,0.2); }
+  .slot.bad { border-color: #f43f5e; background: rgba(244,63,94,0.2); }
+  .pool {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  @media (max-width: 520px) { .pool, .order-slots { grid-template-columns: 1fr; } }
+
+  /* Master stamp card */
+  .stamp-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+  }
+  .foot-note {
+    text-align: center; font-size: 11px; color: var(--muted); margin-top: 18px; line-height: 1.5;
+  }
+  .hidden { display: none !important; }
+
+  #fx { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <span class="badge">TK ARENA</span>
+      <span>🥋 품새 암기 게임</span>
+    </div>
+    <span class="dojang-pill" id="dojangPill">우리 태권도장</span>
+  </header>
+
+  <div class="chapters" id="chapters"></div>
+
+  <div class="tabs">
+    <button class="tab active" data-mode="learn">📖 따라하기 · 구령</button>
+    <button class="tab" data-mode="quiz">🎯 다음 동작 퀴즈</button>
+    <button class="tab" data-mode="order">🧩 순서 맞추기</button>
+  </div>
+
+  <!-- LEARN MODE -->
+  <section class="panel" id="panelLearn">
+    <div class="info-bar">
+      <div>
+        <div class="info-title" id="learnTitle">태극 1장</div>
+        <div class="info-meta" id="learnMeta">건(☰) 하늘 · 18품 · 만물의 시작</div>
+      </div>
+      <button class="btn btn-green btn-sm" id="btnStamp">⭐ 다 외웠어요!</button>
+    </div>
+
+    <div class="stage-grid">
+      <div class="map-box">
+        <div class="map-label">王자 품새선 방향</div>
+        <svg class="wang-svg" viewBox="0 0 120 120" id="wangSvg">
+          <line x1="20" y1="22" x2="100" y2="22" stroke="rgba(255,255,255,0.22)" stroke-width="5" stroke-linecap="round"/>
+          <line x1="20" y1="60" x2="100" y2="60" stroke="rgba(255,255,255,0.22)" stroke-width="5" stroke-linecap="round"/>
+          <line x1="20" y1="98" x2="100" y2="98" stroke="rgba(255,255,255,0.22)" stroke-width="5" stroke-linecap="round"/>
+          <line x1="60" y1="22" x2="60" y2="98" stroke="rgba(255,255,255,0.22)" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="60" cy="98" r="5" fill="#94a3b8"/>
+          <text x="60" y="114" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="bold">준비(시작)</text>
+          <text x="60" y="13" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="bold">앞쪽(심사석)</text>
+          <line id="activeSeg" x1="60" y1="98" x2="20" y2="98" stroke="#facc15" stroke-width="7" stroke-linecap="round"/>
+          <circle id="activeDot" cx="20" cy="98" r="7" fill="#38bdf8" stroke="#fff" stroke-width="2"/>
+        </svg>
+      </div>
+
+      <div class="step-card" id="stepCard">
+        <div class="step-num" id="stepNum">1 / 18</div>
+        <div class="kiai-badge hidden" id="kiaiBadge">기합! 야압!</div>
+        <div class="step-arrow" id="stepArrow">⬅️</div>
+        <div class="step-dir-text" id="stepDirText">왼쪽으로 돌기</div>
+        <div class="step-move" id="stepMove">아래막기</div>
+        <div class="step-stance" id="stepStance">왼앞서기</div>
+        <div class="step-tip" id="stepTip">Tip: 첫 시작은 무조건 왼쪽!</div>
+      </div>
+    </div>
+
+    <div class="ctrl-row">
+      <button class="btn" id="btnPrevStep">← 이전</button>
+      <button class="btn btn-gold" id="btnAutoPlay">▶ 자동 구령 재생</button>
+      <button class="btn" id="btnSpeakNow">🔊 다시 듣기</button>
+      <button class="btn btn-sky" id="btnNextStep">다음 →</button>
+    </div>
+    <div class="ctrl-row" style="margin-top:10px;">
+      <span style="font-size:12px; color:var(--muted); font-weight:700;">구령 속도</span>
+      <div class="speed-group" id="speedGroup">
+        <button class="speed-btn" data-spd="0.7">느리게</button>
+        <button class="speed-btn active" data-spd="1.0">보통</button>
+        <button class="speed-btn" data-spd="1.3">빠르게</button>
+      </div>
+      <button class="btn btn-sm" id="btnVoiceToggle">🎙 음성 ON</button>
+    </div>
+
+    <div class="dots" id="stepDots"></div>
+  </section>
+
+  <!-- QUIZ MODE -->
+  <section class="panel hidden" id="panelQuiz">
+    <div class="hud">
+      <span>점수 <b id="qScore" style="color:var(--gold)">0</b></span>
+      <span>연속 콤보 <b id="qStreak" style="color:var(--sky)">0</b>🔥</span>
+      <span>문제 <b id="qCount">1/10</b></span>
+    </div>
+    <div id="quizBody">
+      <div class="quiz-prompt">
+        <div class="quiz-label" id="qLabel">1번 다음 동작은?</div>
+        <div class="quiz-cur" id="qCur">⬅️ 왼앞서기 · 아래막기</div>
+        <div class="quiz-sub" id="qSub">기억을 떠올려서 다음 동작을 골라 보세요!</div>
+      </div>
+      <div class="options" id="qOptions"></div>
+      <div class="feedback" id="qFeedback"></div>
+      <div class="ctrl-row">
+        <button class="btn btn-gold hidden" id="btnNextQ">다음 문제 →</button>
+        <button class="btn" id="btnResetQuiz">🔄 처음부터 다시</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ORDER PUZZLE MODE -->
+  <section class="panel hidden" id="panelOrder">
+    <div class="hud">
+      <span>라운드 <b id="oRound" style="color:var(--gold)">1</b></span>
+      <span>성공 <b id="oScore" style="color:var(--green)">0</b></span>
+      <span id="oRange" style="color:var(--sky)">1~4번 맞추기</span>
+    </div>
+    <p style="margin:0 0 12px; font-size:13px; color:#cbd5e1; text-align:center;">
+      아래 4개 동작 카드를 <b>올바른 순서대로</b> 눌러 빈칸에 채워 보세요!
+    </p>
+    <div class="order-slots" id="oSlots"></div>
+    <div class="pool" id="oPool"></div>
+    <div class="feedback" id="oFeedback"></div>
+    <div class="ctrl-row">
+      <button class="btn" id="btnUndoOrder">↩ 한 칸 지우기</button>
+      <button class="btn btn-gold" id="btnNewOrder">🎲 새 구간 문제</button>
+    </div>
+  </section>
+
+  <div class="panel stamp-row">
+    <div>
+      <div style="font-weight:900; font-size:15px;">🏆 나의 태극 1~8장 마스터 도장</div>
+      <div style="font-size:12px; color:var(--muted); margin-top:2px;">퀴즈 8개 이상 정답이나 '다 외웠어요!'를 누르면 별이 찍혀요.</div>
+    </div>
+    <div style="font-size:20px; font-weight:900; color:var(--gold);" id="totalStars">0 / 24 ⭐</div>
+  </div>
+
+  <div class="foot-note">
+    품새 동작 수·명칭은 국기원 태극 1~8장(18·18·20·20·20·19·25·27품) 기준을 바탕으로 쉽고 기억하기 좋게 정리했습니다.<br>
+    모든 기록은 현재 기기에만 저장됩니다.
+  </div>
+</div>
+
+<script>
+(() => {
+  const PROGRESS_KEY = 'tk_poomsae_progress_v1';
+  const DOJANG_KEY = 'tk_dojang_name';
+
+  // Floor coordinates for 王-shape visualization (center=60,60; bottom=98; top=22; left=20; right=100)
+  const POS = {
+    L1: { x1: 60, y1: 98, x2: 20, y2: 98, arrow: '⬅️', dir: '왼쪽 (아래 가로줄)' },
+    R1: { x1: 20, y1: 98, x2: 100, y2: 98, arrow: '➡️', dir: '오른쪽 (아래 가로줄)' },
+    F1: { x1: 60, y1: 98, x2: 60, y2: 60, arrow: '⬆️', dir: '앞으로 (가운데 세로줄)' },
+    L2: { x1: 60, y1: 60, x2: 20, y2: 60, arrow: '⬅️', dir: '왼쪽 (가운데 가로줄)' },
+    R2: { x1: 20, y1: 60, x2: 100, y2: 60, arrow: '➡️', dir: '오른쪽 (가운데 가로줄)' },
+    F2: { x1: 60, y1: 60, x2: 60, y2: 22, arrow: '⬆️', dir: '앞으로 (위쪽 세로줄)' },
+    L3: { x1: 60, y1: 22, x2: 20, y2: 22, arrow: '⬅️', dir: '왼쪽 (맨 위 가로줄)' },
+    R3: { x1: 20, y1: 22, x2: 100, y2: 22, arrow: '➡️', dir: '오른쪽 (맨 위 가로줄)' },
+    BK: { x1: 60, y1: 22, x2: 60, y2: 98, arrow: '⬇️', dir: '뒤로 돌아 내려오기' },
+  };
+
+  // Accurate Taegeuk 1~8 steps (dir key, stance, technique, tip, kiai?)
+  const POOMSAE = [
+    {
+      id: 1, name: '태극 1장', badge: '흰·노랑', symbol: '건(☰) 하늘', meaning: '만물의 시작',
+      steps: [
+        ['L1','왼앞서기','아래막기','첫 시작은 왼쪽으로 아래막기!'],
+        ['L1','오른앞서기','몸통지르기','한 걸음 나가 반대손 지르기'],
+        ['R1','오른앞서기','아래막기','뒤로 180° 돌아 오른쪽 아래막기'],
+        ['R1','왼앞서기','몸통지르기','나가며 반대손 지르기'],
+        ['F1','왼앞굽이','아래막기·바로지르기','앞으로! 굽이 크게 + 연속 지르기'],
+        ['L2','오른앞서기','몸통안막기','왼쪽 돌며 안으로 막기'],
+        ['L2','왼앞서기','몸통바로지르기','그 자리 바로 반대손 지르기'],
+        ['R2','왼앞서기','몸통안막기','오른쪽 돌며 안막기'],
+        ['R2','오른앞서기','몸통바로지르기','바로 반대손 지르기'],
+        ['F2','오른앞굽이','아래막기·바로지르기','가운데 앞굽이 + 아래막고 지르기'],
+        ['L3','왼앞서기','얼굴막기','맨 위 왼쪽! 머리 위 막기'],
+        ['L3','오른앞차기','차고 몸통지르기','앞차고 내려서 바로 지르기'],
+        ['R3','오른앞서기','얼굴막기','맨 위 오른쪽 얼굴막기'],
+        ['R3','왼앞차기','차고 몸통지르기','앞차고 내려서 바로 지르기'],
+        ['BK','왼앞굽이','아래막기','뒤로 돌아 내려오며 아래막기'],
+        ['BK','오른앞굽이','몸통지르기','한 발 나가 힘차게 지르기!'],
+        ['BK','왼앞굽이','아래막기','마무리 전 침착하게 아래막기'],
+        ['BK','오른앞굽이','몸통지르기','기합! 크게 야압!', true],
+      ]
+    },
+    {
+      id: 2, name: '태극 2장', badge: '노랑·초록', symbol: '태(☱) 연못', meaning: '외유내강',
+      steps: [
+        ['L1','왼앞서기','아래막기','왼쪽 아래막기로 출발'],
+        ['L1','오른앞굽이','몸통지르기','2장은 나갈 때 앞굽이!'],
+        ['R1','오른앞서기','아래막기','오른쪽 아래막기'],
+        ['R1','왼앞굽이','몸통지르기','앞굽이 깊게 지르기'],
+        ['F1','왼앞서기','몸통안막기','앞으로 나가며 왼 안막기'],
+        ['F1','오른앞서기','몸통안막기','한 걸음 더 오른 안막기'],
+        ['L2','왼앞서기','아래막기','왼쪽 아래막기'],
+        ['L2','오른앞차기','차고 얼굴지르기','차고 높은 얼굴 지르기!'],
+        ['R2','오른앞서기','아래막기','오른쪽 아래막기'],
+        ['R2','왼앞차기','차고 얼굴지르기','차고 얼굴 지르기!'],
+        ['F2','왼앞서기','얼굴막기','앞으로 왼 얼굴막기'],
+        ['F2','오른앞서기','얼굴막기','앞으로 오른 얼굴막기'],
+        ['L3','왼앞서기','몸통안막기','왼쪽 돌며 안막기'],
+        ['R3','오른앞서기','몸통안막기','오른쪽 돌며 안막기'],
+        ['BK','왼앞서기','아래막기','뒤로 돌아 아래막기'],
+        ['BK','오른앞차기','차고 몸통지르기','차고 지르기 1'],
+        ['BK','왼앞차기','차고 몸통지르기','차고 지르기 2'],
+        ['BK','오른앞차기','차고 몸통지르기','기합! 마지막 야압!', true],
+      ]
+    },
+    {
+      id: 3, name: '태극 3장', badge: '초록띠', symbol: '이(☲) 불', meaning: '열정과 활기',
+      steps: [
+        ['L1','왼앞서기','아래막기','왼쪽 아래막기'],
+        ['L1','오른앞차기','두번지르기','앞차고 몸통 두 번 지르기!'],
+        ['R1','오른앞서기','아래막기','오른쪽 아래막기'],
+        ['R1','왼앞차기','두번지르기','앞차고 두 번 지르기!'],
+        ['F1','왼앞서기','한손날 목치기','앞으로 왼 목치기'],
+        ['F1','오른앞서기','한손날 목치기','앞으로 오른 목치기'],
+        ['L2','왼뒷굽이','한손날 몸통막기','3장 핵심! 뒷굽이 손날막기'],
+        ['L2','왼앞굽이','몸통바로지르기','앞굽이로 옮기며 바로지르기'],
+        ['R2','오른뒷굽이','한손날 몸통막기','오른쪽 뒷굽이 손날막기'],
+        ['R2','오른앞굽이','몸통바로지르기','바로지르기!'],
+        ['F2','왼앞서기','몸통안막기','가운데 왼 안막기'],
+        ['F2','오른앞서기','몸통안막기','가운데 오른 안막기'],
+        ['L3','왼앞서기','아래막기','왼쪽 아래막기'],
+        ['L3','오른앞차기','두번지르기','차고 두 번 지르기'],
+        ['R3','오른앞서기','아래막기','오른쪽 아래막기'],
+        ['R3','왼앞차기','두번지르기','차고 두 번 지르기'],
+        ['BK','왼앞서기','아래막고 바로지르기','내려오며 막고 지르기'],
+        ['BK','오른앞서기','아래막고 바로지르기','한 번 더 막고 지르기'],
+        ['BK','왼앞차기','아래막고 바로지르기','차고 막고 지르기'],
+        ['BK','오른앞차기','아래막고 지르기','기합! 크게 야압!', true],
+      ]
+    },
+    {
+      id: 4, name: '태극 4장', badge: '초·파랑', symbol: '진(☳) 우레', meaning: '위엄과 힘',
+      steps: [
+        ['L1','오른뒷굽이','손날막기','4장 시작은 두손날 막기!'],
+        ['L1','오른앞굽이','편손끝 세워찌르기','4장 대표 동작 찌르기'],
+        ['R1','왼뒷굽이','손날막기','오른쪽 손날막기'],
+        ['R1','왼앞굽이','편손끝 세워찌르기','오른쪽 찌르기'],
+        ['F1','왼앞굽이','제비품 목치기','얼굴막고 목치기 동시에!'],
+        ['F1','오른앞차기','몸통바로지르기','차고 바로지르기'],
+        ['L2','왼옆차기','두번 옆차기','옆차기 빵! 빵!'],
+        ['L2','왼뒷굽이','손날막기','착지하며 손날막기'],
+        ['R2','오른뒷굽이','손날막기','오른쪽 돌아 손날막기'],
+        ['R2','오른앞차기','몸통안막기','앞차고 돌아 안막기'],
+        ['F2','오른앞굽이','제비품 목치기','앞으로 제비품 목치기'],
+        ['F2','왼앞차기','등주먹 앞치기','차고 등주먹!'],
+        ['L3','왼앞서기','몸통안막기','왼쪽 안막고 지르기'],
+        ['R3','오른앞서기','몸통안막기','오른쪽 안막고 지르기'],
+        ['BK','왼앞굽이','안막고 두번지르기','내려오며 막고 2연타'],
+        ['BK','오른앞굽이','안막고 두번지르기','한 번 더 2연타'],
+        ['BK','왼앞굽이','몸통안막기','침착하게 마무리 준비'],
+        ['BK','오른앞굽이','몸통지르기','힘찬 지르기 1'],
+        ['BK','왼앞굽이','몸통지르기','힘찬 지르기 2'],
+        ['BK','오른앞굽이','두번지르기','기합! 야압!', true],
+      ]
+    },
+    {
+      id: 5, name: '태극 5장', badge: '파란띠', symbol: '손(☴) 바람', meaning: '강약 조절',
+      steps: [
+        ['L1','왼앞굽이','아래막기','왼쪽 아래막기'],
+        ['L1','왼서기','메주먹 내려치기','발 당기며 쿵! 내려치기'],
+        ['R1','오른앞굽이','아래막기','오른쪽 아래막기'],
+        ['R1','오른서기','메주먹 내려치기','발 당기며 내려치기'],
+        ['F1','왼앞굽이','안막기 두 번','왼손·오른손 연달아 안막기'],
+        ['F1','오른앞차기','등주먹 앞치기·안막기','차고 치고 막고'],
+        ['F1','왼앞차기','등주먹 앞치기·안막기','반대도 똑같이'],
+        ['F1','오른앞굽이','등주먹 앞치기','앞으로 등주먹!'],
+        ['L2','오른뒷굽이','한손날 막기','왼쪽 한손날 막기'],
+        ['L2','오른앞굽이','팔굽 돌려치기','5장 핵심 팔굽!'],
+        ['R2','왼뒷굽이','한손날 막기','오른쪽 한손날 막기'],
+        ['R2','왼앞굽이','팔굽 돌려치기','오른쪽 팔굽!'],
+        ['F2','왼앞굽이','아래막고 안막기','앞으로 2단 막기'],
+        ['F2','오른앞차기','등주먹 앞치기','차고 치기'],
+        ['L3','왼앞서기','아래막기','왼쪽 아래막기'],
+        ['L3','오른앞굽이','팔굽 표적치기','손바닥에 팔굽 팍!'],
+        ['R3','오른앞서기','아래막기','오른쪽 아래막기'],
+        ['R3','왼앞굽이','팔굽 표적치기','반대 손바닥에 팍!'],
+        ['BK','왼앞굽이','아래막고 안막기','뒤로 내려오며 막기'],
+        ['BK','뒤꼬아서기','등주먹 앞치기','기합! 점프 착지 야압!', true],
+      ]
+    },
+    {
+      id: 6, name: '태극 6장', badge: '파·빨강', symbol: '감(☵) 물', meaning: '자연스런 흐름',
+      steps: [
+        ['L1','왼앞굽이','아래막기','왼쪽 아래막기'],
+        ['L1','오른앞차기','바깥막기','차고 뒤로 빼며 바깥막기'],
+        ['R1','오른앞굽이','아래막기','오른쪽 아래막기'],
+        ['R1','왼앞차기','바깥막기','차고 바깥막기'],
+        ['F1','왼앞굽이','한손날 비틀어막기','6장 대표 동작!'],
+        ['L2','오른돌려차기','얼굴 바깥막기','시원한 돌려차기 1!'],
+        ['L2','왼앞굽이','몸통지르기','착지 후 지르기'],
+        ['R2','왼돌려차기','얼굴 바깥막기','시원한 돌려차기 2!'],
+        ['R2','오른앞굽이','몸통지르기','착지 후 지르기'],
+        ['F2','나란히서기','아래 헤쳐막기','양손 쭉 펼치기'],
+        ['F2','오른앞굽이','한손날 비틀어막기','앞으로 비틀어막기'],
+        ['L3','오른돌려차기','얼굴막기','맨 위 돌려차기!'],
+        ['L3','왼앞굽이','몸통지르기','기합! 야압!', true],
+        ['R3','왼뒷굽이','손날막기','오른쪽 손날막기'],
+        ['R3','오른뒷굽이','손날막기','연결 손날막기'],
+        ['BK','왼앞굽이','바탕손 거들어막기','내려오며 바탕손'],
+        ['BK','왼앞굽이','몸통지르기','힘차게 지르기'],
+        ['BK','오른앞굽이','바탕손 거들어막기','반대 바탕손'],
+        ['BK','오른앞굽이','몸통지르기','차분히 마무리!'],
+      ]
+    },
+    {
+      id: 7, name: '태극 7장', badge: '빨간띠', symbol: '간(☶) 산', meaning: '묵직한 무게',
+      steps: [
+        ['L1','오른범서기','바탕손 안막기','7장 핵심! 호랑이 범서기'],
+        ['L1','오른앞차기','몸통안막기','차고 범서기 안막기'],
+        ['R1','왼범서기','바탕손 안막기','오른쪽 범서기'],
+        ['R1','왼앞차기','몸통안막기','차고 안막기'],
+        ['F1','오른뒷굽이','손날 아래막기','두번 손날 아래막기 1'],
+        ['F1','왼뒷굽이','손날 아래막기','두번 손날 아래막기 2'],
+        ['L2','오른범서기','바탕손 거들어안막기','왼쪽 바탕손'],
+        ['L2','오른범서기','등주먹 앞치기','바로 등주먹'],
+        ['R2','왼범서기','바탕손 거들어안막기','오른쪽 바탕손'],
+        ['R2','왼범서기','등주먹 앞치기','바로 등주먹'],
+        ['F2','모아서기','보주먹 준비','두 손 천천히 감싸기'],
+        ['F2','왼앞굽이','가위막기 1','가위막기 힘차게'],
+        ['F2','오른앞굽이','가위막기 2','반대 가위막기'],
+        ['L3','왼앞굽이','헤쳐막기','양팔 힘껏 헤치기'],
+        ['L3','무릎올려치기','표적 무릎치기','잡고 무릎 팍!'],
+        ['L3','왼앞굽이','제쳐지르기','아래서 위로 치켜 지르기'],
+        ['L3','오른앞굽이','엇걸어 아래막기','양손 교차 막기'],
+        ['R3','오른앞굽이','헤쳐막기','오른쪽 헤쳐막기'],
+        ['R3','무릎올려치기','표적 무릎치기','잡고 무릎 팍!'],
+        ['R3','오른앞굽이','제쳐지르기','제쳐지르기!'],
+        ['R3','왼앞굽이','엇걸어 아래막기','엇걸어 막기'],
+        ['BK','왼앞서기','등주먹 바깥치기','돌아 등주먹 치기'],
+        ['BK','주춤서기','표적치기','표적 팍!'],
+        ['BK','주춤서기','옆지르기','기합! 옆지르기 야압!', true],
+        ['BK','주춤서기','옆막기·지르기','마무리 절도!'],
+      ]
+    },
+    {
+      id: 8, name: '태극 8장', badge: '빨·검정', symbol: '곤(☷) 땅', meaning: '성숙과 완성',
+      steps: [
+        ['L1','오른뒷굽이','거들어막기','8장 시작! 거들어막기'],
+        ['L1','왼앞굽이','몸통지르기','앞굽이 지르기'],
+        ['R1','두발당성차기','공중 두발 앞차기','기합! 첫 번째 야압!', true],
+        ['R1','왼앞굽이','안막고 두번지르기','착지 후 연속 타격'],
+        ['F1','오른앞굽이','몸통지르기','앞으로 지르기'],
+        ['F1','왼앞굽이','외산틀막기','8장 시그니처 산틀막기!'],
+        ['L2','왼앞굽이','당겨 턱지르기','크게 당기며 턱으로'],
+        ['L2','앞꼬아서기','전환 준비','부드럽게 발 꼬기'],
+        ['R2','오른앞굽이','외산틀막기','반대 외산틀막기!'],
+        ['R2','오른앞굽이','당겨 턱지르기','당겨 턱지르기!'],
+        ['F2','오른뒷굽이','두손날 막기','가운데 두손날'],
+        ['F2','왼앞굽이','몸통지르기','앞굽이 지르기'],
+        ['F2','오른앞차기','오른범서기 바탕손','차고 뒤로 범서기'],
+        ['L3','왼범서기','두손날 막기','왼쪽 범서기'],
+        ['L3','왼앞차기','몸통지르기','앞차고 지르기'],
+        ['L3','왼범서기','바탕손 안막기','착지 바탕손'],
+        ['R3','오른범서기','두손날 막기','오른쪽 범서기'],
+        ['R3','오른앞차기','몸통지르기','앞차고 지르기'],
+        ['R3','오른범서기','바탕손 안막기','착지 바탕손'],
+        ['BK','오른뒷굽이','거들어 아래막기','내려오기 시작'],
+        ['BK','오른뛰어앞차기','뛰어앞차기','기합! 두 번째 야압!', true],
+        ['BK','오른앞굽이','안막고 두번지르기','착지 연속 지르기'],
+        ['BK','왼뒷굽이','한손날 막기','왼쪽 돌아 손날'],
+        ['BK','왼앞굽이','팔굽 돌려치기','팔굽!'],
+        ['BK','왼앞굽이','등주먹·지르기','연결 타격'],
+        ['BK','오른뒷굽이','한손날 막기','오른쪽 손날'],
+        ['BK','오른앞굽이','팔굽·등주먹·지르기','완성! 태극 8장 끝!'],
+      ]
+    },
+  ];
+
+  // Progress store { [id]: stars (0..3) }
+  let progress = {};
+  try { progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}') || {}; } catch (e) {}
+  function saveProgress() {
+    try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch (e) {}
+    renderChapters();
+    updateTotalStars();
+  }
+  function addStars(chId, count) {
+    progress[chId] = Math.max(progress[chId] || 0, Math.min(3, count));
+    saveProgress();
+  }
+  function updateTotalStars() {
+    let sum = 0;
+    for (let i = 1; i <= 8; i++) sum += (progress[i] || 0);
+    document.getElementById('totalStars').textContent = `${sum} / 24 ⭐`;
+  }
+
+  document.getElementById('dojangPill').textContent = localStorage.getItem(DOJANG_KEY) || '우리 태권도장';
+
+  let curCh = POOMSAE[0];
+  let curMode = 'learn';
+  let stepIdx = 0;
+  let autoTimer = null;
+  let speed = 1.0;
+  let voiceOn = true;
+
+  // Speech
+  function speak(text) {
+    if (!voiceOn || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      u.rate = speed * 1.02;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  // Web Audio chime
+  let actx = null;
+  function tone(freq, dur = 0.14, type = 'triangle') {
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      const now = actx.currentTime;
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.exponentialRampToValueAtTime(0.2, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(now); o.stop(now + dur + 0.02);
+    } catch (e) {}
+  }
+
+  // Mini confetti
+  const fxc = document.getElementById('fx'), fxg = fxc.getContext('2d');
+  let conf = [], fxOn = false;
+  function burst() {
+    fxc.width = innerWidth; fxc.height = innerHeight;
+    const cols = ['#facc15','#38bdf8','#f43f5e','#4ade80','#a855f7','#fff'];
+    for (let i = 0; i < 60; i++) {
+      conf.push({
+        x: innerWidth / 2, y: innerHeight * 0.4,
+        vx: (Math.random() - 0.5) * 14, vy: -4 - Math.random() * 10,
+        c: cols[i % cols.length], s: 5 + Math.random() * 6, r: Math.random() * 6,
+      });
+    }
+    if (!fxOn) { fxOn = true; requestAnimationFrame(loopFx); }
+  }
+  function loopFx() {
+    fxg.clearRect(0, 0, fxc.width, fxc.height);
+    for (let i = conf.length - 1; i >= 0; i--) {
+      const p = conf[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.35; p.r += 0.15;
+      if (p.y > fxc.height + 20) { conf.splice(i, 1); continue; }
+      fxg.save(); fxg.translate(p.x, p.y); fxg.rotate(p.r);
+      fxg.fillStyle = p.c; fxg.fillRect(-p.s/2, -p.s/2, p.s, p.s * 0.65);
+      fxg.restore();
+    }
+    if (conf.length) requestAnimationFrame(loopFx); else fxOn = false;
+  }
+
+  // Render chapter selector
+  function renderChapters() {
+    const box = document.getElementById('chapters');
+    box.innerHTML = '';
+    POOMSAE.forEach(p => {
+      const st = progress[p.id] || 0;
+      const btn = document.createElement('button');
+      btn.className = 'ch-btn' + (p.id === curCh.id ? ' active' : '');
+      btn.innerHTML = `
+        <div class="ch-title">${p.name}</div>
+        <div class="ch-sub">${p.badge} · ${p.steps.length}품</div>
+        <div class="ch-stars">${'⭐'.repeat(st)}${'☆'.repeat(3 - st)}</div>`;
+      btn.onclick = () => {
+        stopAuto();
+        curCh = p;
+        stepIdx = 0;
+        renderChapters();
+        if (curMode === 'learn') renderLearn(false);
+        else if (curMode === 'quiz') startQuiz();
+        else startOrder();
+      };
+      box.appendChild(btn);
+    });
+  }
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(t => {
+    t.onclick = () => {
+      stopAuto();
+      curMode = t.dataset.mode;
+      document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+      document.getElementById('panelLearn').classList.toggle('hidden', curMode !== 'learn');
+      document.getElementById('panelQuiz').classList.toggle('hidden', curMode !== 'quiz');
+      document.getElementById('panelOrder').classList.toggle('hidden', curMode !== 'order');
+      if (curMode === 'learn') renderLearn(false);
+      else if (curMode === 'quiz') startQuiz();
+      else startOrder();
+    };
+  });
+
+  // LEARN MODE
+  function renderLearn(shouldSpeak) {
+    document.getElementById('learnTitle').textContent = curCh.name;
+    document.getElementById('learnMeta').textContent = `${curCh.symbol} · ${curCh.steps.length}품 · ${curCh.meaning}`;
+    const s = curCh.steps[stepIdx];
+    const p = POS[s[0]] || POS.F1;
+    const isKiai = !!s[4];
+
+    document.getElementById('stepNum').textContent = `${stepIdx + 1} / ${curCh.steps.length}`;
+    document.getElementById('stepCard').classList.toggle('kiai', isKiai);
+    document.getElementById('kiaiBadge').classList.toggle('hidden', !isKiai);
+    document.getElementById('stepArrow').textContent = p.arrow;
+    document.getElementById('stepDirText').textContent = p.dir;
+    document.getElementById('stepMove').textContent = s[2];
+    document.getElementById('stepStance').textContent = s[1];
+    document.getElementById('stepTip').textContent = s[3];
+
+    const seg = document.getElementById('activeSeg');
+    seg.setAttribute('x1', p.x1); seg.setAttribute('y1', p.y1);
+    seg.setAttribute('x2', p.x2); seg.setAttribute('y2', p.y2);
+    const dot = document.getElementById('activeDot');
+    dot.setAttribute('cx', p.x2); dot.setAttribute('cy', p.y2);
+
+    const dots = document.getElementById('stepDots');
+    dots.innerHTML = '';
+    curCh.steps.forEach((st, i) => {
+      const d = document.createElement('button');
+      d.className = 'dot' + (i === stepIdx ? ' current' : i < stepIdx ? ' done' : '') + (st[4] ? ' is-kiai' : '');
+      d.textContent = i + 1;
+      d.onclick = () => { stopAuto(); stepIdx = i; renderLearn(true); };
+      dots.appendChild(d);
+    });
+
+    if (shouldSpeak) {
+      speak(`${stepIdx + 1}번, ${s[1]}, ${s[2]}${isKiai ? ', 기합 야압!' : ''}`);
+    }
+  }
+  function stopAuto() {
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    document.getElementById('btnAutoPlay').textContent = '▶ 자동 구령 재생';
+  }
+  document.getElementById('btnPrevStep').onclick = () => {
+    stopAuto();
+    stepIdx = (stepIdx - 1 + curCh.steps.length) % curCh.steps.length;
+    renderLearn(true);
+  };
+  document.getElementById('btnNextStep').onclick = () => {
+    stopAuto();
+    stepIdx = (stepIdx + 1) % curCh.steps.length;
+    renderLearn(true);
+  };
+  document.getElementById('btnSpeakNow').onclick = () => renderLearn(true);
+  document.getElementById('btnAutoPlay').onclick = () => {
+    if (autoTimer) { stopAuto(); return; }
+    document.getElementById('btnAutoPlay').textContent = '⏸ 일시정지';
+    renderLearn(true);
+    const interval = Math.round(2800 / speed);
+    autoTimer = setInterval(() => {
+      if (stepIdx < curCh.steps.length - 1) {
+        stepIdx++;
+        renderLearn(true);
+      } else {
+        stopAuto();
+        tone(784, 0.25); burst();
+        speak(`${curCh.name} 완주! 정말 멋져요!`);
+      }
+    }, interval);
+  };
+  document.getElementById('speedGroup').querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      speed = Number(b.dataset.spd);
+      document.getElementById('speedGroup').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+      if (autoTimer) { stopAuto(); document.getElementById('btnAutoPlay').click(); }
+    };
+  });
+  document.getElementById('btnVoiceToggle').onclick = (e) => {
+    voiceOn = !voiceOn;
+    e.currentTarget.textContent = voiceOn ? '🎙 음성 ON' : '🔇 음성 OFF';
+    if (!voiceOn) window.speechSynthesis?.cancel();
+  };
+  document.getElementById('btnStamp').onclick = () => {
+    addStars(curCh.id, Math.max(1, progress[curCh.id] || 1));
+    tone(880, 0.22); burst();
+    speak(`${curCh.name} 별 도장 쾅!`);
+  };
+
+  // QUIZ MODE
+  let qScore = 0, qStreak = 0, qIdx = 0, qTotal = 10, qList = [], qLocked = false;
+  function shuffle(a) { return a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]); }
+  function startQuiz() {
+    qScore = 0; qStreak = 0; qIdx = 0; qLocked = false;
+    const pool = [];
+    for (let i = 0; i < curCh.steps.length - 1; i++) pool.push(i);
+    qList = shuffle(pool).slice(0, Math.min(qTotal, pool.length));
+    qTotal = qList.length;
+    showQ();
+  }
+  function showQ() {
+    qLocked = false;
+    document.getElementById('qScore').textContent = qScore;
+    document.getElementById('qStreak').textContent = qStreak;
+    document.getElementById('qCount').textContent = `${qIdx + 1}/${qTotal}`;
+    document.getElementById('qFeedback').textContent = '';
+    document.getElementById('btnNextQ').classList.add('hidden');
+
+    const stepI = qList[qIdx];
+    const cur = curCh.steps[stepI];
+    const ans = curCh.steps[stepI + 1];
+    const cp = POS[cur[0]] || POS.F1;
+
+    document.getElementById('qLabel').textContent = `${stepI + 1}번 다음(${stepI + 2}번) 동작은?`;
+    document.getElementById('qCur').textContent = `${cp.arrow} ${cur[1]} · ${cur[2]}`;
+    document.getElementById('qSub').textContent = cur[3];
+
+    const decoys = shuffle(curCh.steps.filter((st, idx) =>
+      idx !== stepI + 1 && (st[2] !== ans[2] || st[1] !== ans[1])
+    )).slice(0, 3);
+    const choices = shuffle([ans, ...decoys]);
+
+    const box = document.getElementById('qOptions');
+    box.innerHTML = '';
+    choices.forEach(c => {
+      const p = POS[c[0]] || POS.F1;
+      const b = document.createElement('button');
+      b.className = 'opt';
+      b.innerHTML = `<span class="opt-arrow">${p.arrow}</span><span><div>${c[2]}</div><div style="font-size:12px;color:#94a3b8;font-weight:700;">${c[1]}</div></span>`;
+      b.onclick = () => {
+        if (qLocked) return;
+        qLocked = true;
+        const ok = c[1] === ans[1] && c[2] === ans[2];
+        if (ok) {
+          qScore++; qStreak++;
+          b.classList.add('correct');
+          tone(740, 0.16);
+          document.getElementById('qFeedback').innerHTML = `<span style="color:#4ade80;">정답! 멋져요 🎉</span>`;
+        } else {
+          qStreak = 0;
+          b.classList.add('wrong');
+          tone(220, 0.22, 'sawtooth');
+          document.getElementById('qFeedback').innerHTML = `<span style="color:#fb7185;">아쉬워요! 정답은 '${ans[1]} · ${ans[2]}'</span>`;
+          Array.from(box.children).forEach(el => {
+            if (el.textContent.includes(ans[2]) && el.textContent.includes(ans[1])) el.classList.add('correct');
+          });
+        }
+        document.getElementById('qScore').textContent = qScore;
+        document.getElementById('qStreak').textContent = qStreak;
+        const nxt = document.getElementById('btnNextQ');
+        nxt.textContent = qIdx < qTotal - 1 ? '다음 문제 →' : '결과 보기 🏆';
+        nxt.classList.remove('hidden');
+      };
+      box.appendChild(b);
+    });
+  }
+  document.getElementById('btnNextQ').onclick = () => {
+    if (qIdx < qTotal - 1) { qIdx++; showQ(); }
+    else {
+      const stars = qScore >= 8 ? 3 : qScore >= 5 ? 2 : 1;
+      addStars(curCh.id, stars);
+      burst(); tone(880, 0.28);
+      document.getElementById('qFeedback').innerHTML = `<span style="color:#fde047;">완주! ${qScore}/${qTotal} 정답 · ${'⭐'.repeat(stars)} 획득!</span>`;
+      document.getElementById('btnNextQ').classList.add('hidden');
+    }
+  };
+  document.getElementById('btnResetQuiz').onclick = startQuiz;
+
+  // ORDER PUZZLE MODE
+  let oTarget = [], oPicked = [], oPoolItems = [], oRound = 1, oScore = 0, oStart = 0;
+  function startOrder(newRound = false) {
+    if (newRound) oRound++;
+    oStart = Math.floor(Math.random() * Math.max(1, curCh.steps.length - 4));
+    oTarget = curCh.steps.slice(oStart, oStart + 4).map((s, i) => ({ s, key: i }));
+    oPoolItems = shuffle([...oTarget]);
+    oPicked = [];
+    document.getElementById('oRound').textContent = oRound;
+    document.getElementById('oScore').textContent = oScore;
+    document.getElementById('oRange').textContent = `${oStart + 1}~${oStart + 4}번 맞추기`;
+    document.getElementById('oFeedback').textContent = '';
+    renderOrder();
+  }
+  function renderOrder() {
+    const slots = document.getElementById('oSlots');
+    slots.innerHTML = '';
+    const checked = oPicked.length === 4;
+    for (let i = 0; i < 4; i++) {
+      const d = document.createElement('div');
+      const item = oPicked[i];
+      if (!item) {
+        d.className = 'slot';
+        d.textContent = `${oStart + i + 1}번 동작`;
+      } else {
+        const p = POS[item.s[0]] || POS.F1;
+        const ok = item.key === i;
+        d.className = 'slot filled' + (checked ? (ok ? ' good' : ' bad') : '');
+        d.innerHTML = `<span>${oStart + i + 1}.</span><span>${p.arrow}</span><span>${item.s[2]} (${item.s[1]})</span>`;
+      }
+      slots.appendChild(d);
+    }
+
+    const pool = document.getElementById('oPool');
+    pool.innerHTML = '';
+    oPoolItems.forEach(item => {
+      const used = oPicked.includes(item);
+      const p = POS[item.s[0]] || POS.F1;
+      const b = document.createElement('button');
+      b.className = 'opt';
+      b.disabled = used;
+      b.style.opacity = used ? '0.32' : '1';
+      b.innerHTML = `<span class="opt-arrow">${p.arrow}</span><span><div>${item.s[2]}</div><div style="font-size:12px;color:#94a3b8;font-weight:700;">${item.s[1]}</div></span>`;
+      b.onclick = () => {
+        if (oPicked.length >= 4 || used) return;
+        oPicked.push(item);
+        tone(520 + oPicked.length * 60, 0.09);
+        renderOrder();
+        if (oPicked.length === 4) {
+          const allOk = oPicked.every((x, idx) => x.key === idx);
+          if (allOk) {
+            oScore++;
+            document.getElementById('oScore').textContent = oScore;
+            document.getElementById('oFeedback').innerHTML = '<span style="color:#4ade80;">완벽해요! 순서가 딱 맞아요! 🎉</span>';
+            tone(880, 0.25); burst();
+            if (oScore >= 3) addStars(curCh.id, 3);
+          } else {
+            document.getElementById('oFeedback').innerHTML = '<span style="color:#fb7185;">조금 섞였어요! 빨간 칸을 지우고 다시 맞춰 보세요.</span>';
+            tone(220, 0.2, 'sawtooth');
+          }
+        }
+      };
+      pool.appendChild(b);
+    });
+  }
+  document.getElementById('btnUndoOrder').onclick = () => {
+    if (oPicked.length) { oPicked.pop(); document.getElementById('oFeedback').textContent = ''; renderOrder(); }
+  };
+  document.getElementById('btnNewOrder').onclick = () => startOrder(true);
+
+  renderChapters();
+  updateTotalStars();
+  renderLearn(false);
+})();
+</script>
+</body>
+</html>
