@@ -963,7 +963,7 @@
     const hasTTS = 'speechSynthesis' in window;
     const vCount = hasTTS ? (window.speechSynthesis.getVoices() || []).filter(v => (v.lang || '').toLowerCase().startsWith('ko')).length : 0;
     const sess = (navigator.audioSession && navigator.audioSession.type) || '기본';
-    diag.textContent = `오디오: ${acState} · 채널: ${sess} · 사범님 음성: MP3 ${VOICE_CLIPS.length}개`;
+    diag.textContent = `오디오: ${acState} · 채널: ${sess} · 사범님 음성: 쉬운말·정식용어 각 ${VOICE_CLIPS.length - 4}종 + 특수 4종`;
   }
 
   function unlockAudio() {
@@ -1019,7 +1019,8 @@
       a.onended = null;
       a.onerror = null;
       a.pause();
-      a.src = `audio/${key}.mp3`;
+      const isCommonClip = ['intro', 'kiai', 'finish', 'stamp'].includes(key);
+      a.src = (!easyVoice && !isCommonClip) ? `audio/formal/${key}.mp3` : `audio/${key}.mp3`;
       a.playbackRate = Math.min(2, Math.max(0.5, speed));
       if (isKiai) {
         a.onended = () => {
@@ -1211,6 +1212,12 @@
   document.getElementById('btnEasyVoice').onclick = (e) => {
     easyVoice = !easyVoice;
     e.currentTarget.textContent = easyVoice ? '😊 쉬운 말 구령' : '🥋 정식 용어 구령';
+    stopVoice();
+    updateDiag();
+    if (curMode === 'learn') {
+      const s = curCh.steps[stepIdx];
+      playVoiceClip(getVoiceKey(s[0], s[1], s[2]), !!s[4]);
+    }
   };
   document.getElementById('btnVoiceToggle').onclick = (e) => {
     voiceOn = !voiceOn;
