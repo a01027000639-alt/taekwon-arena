@@ -821,14 +821,20 @@
     else if (tech.includes('안막기') || tech.includes('몸통막기') || tech.includes('거들어') || tech.includes('바깥막기') || tech.includes('바탕손')) {
       title = '가슴 앞 튼튼하게 막기!'; tip = '몸통 앞을 지키듯 팔을 굽혀 막아요!'; icon = '🛡️'; anim = 'anim-block';
     }
-    else if (tech.includes('지르기')) { title = '앞으로 주먹 팡! 지르기'; tip = stanceEasy + ' + 반대손 허리에!'; icon = '👊'; anim = 'anim-punch'; }
+    else if (tech.includes('지르기')) {
+      const stepPunch = /몸통(바로)?지르기/.test(tech) && /(앞서기|앞굽이)/.test(stance);
+      if (stepPunch && stance.includes('앞굽이')) { title = `${side} 크게 앞으로! 주먹 팡!`; tip = '앞굽이로 나가며 앞무릎 굽혀요! + 반대손 허리에!'; }
+      else if (stepPunch) { title = `${side} 한 걸음 앞으로! 주먹 팡!`; tip = '앞서기로 나가며 반대손 허리에!'; }
+      else { title = '앞으로 주먹 팡! 지르기'; tip = stanceEasy + ' + 반대손 허리에!'; }
+      icon = '👊'; anim = 'anim-punch';
+    }
     else if (tech.includes('표적')) { title = '손바닥 짝! 맞추기'; tip = '손바닥 과녁에 짝!'; icon = '👏'; anim = 'anim-punch'; }
     else if (tech.includes('전환')) { title = '살짝 돌아서 준비!'; tip = '발을 꼬아 방향을 바꿔요.'; icon = '🔄'; anim = 'anim-block'; }
     return { title, tip, icon, anim };
   }
 
   // ====== 동작 → 사범님 음성 MP3 매핑 ======
-  const VOICE_CLIPS = ['intro','kiai','finish','stamp','left_low','right_low','back_low','low_block','low_punch','punch','double_punch','high_block','mid_block','front_kick_punch','front_kick_double','side_kick','round_kick','jump_kick','knee','knife','elbow','hammer','spread','scissor','santul','ready','target','turn'];
+  const VOICE_CLIPS = ['intro','kiai','finish','stamp','left_low','right_low','back_low','low_block','low_punch','punch','step_l_punch','step_r_punch','step_l_deep_punch','step_r_deep_punch','double_punch','high_block','mid_block','front_kick_punch','front_kick_double','side_kick','round_kick','jump_kick','knee','knife','elbow','hammer','spread','scissor','santul','ready','target','turn'];
   function getVoiceKey(dirKey, stance, tech) {
     const t = tech || '', st = stance || '';
     if (t.includes('두발당성') || st.includes('두발당성') || t.includes('뛰어앞차기') || st.includes('뛰어앞차기')) return 'jump_kick';
@@ -860,7 +866,17 @@
       return 'low_block';
     }
     if (t.includes('안막') || t.includes('몸통막기') || t.includes('바깥막기') || t.includes('거들어') || t.includes('바탕손') || t.includes('옆막기')) return 'mid_block';
-    if (t.includes('지르기')) return 'punch';
+    if (t.includes('지르기')) {
+      // 몸통지르기·몸통바로지르기는 한 발 앞으로 나가며 어느 발인지·무슨 서기인지 함께 안내
+      const noStepPunch = t.includes('제쳐') || t.includes('옆지르기') || t.includes('턱지르기') || t.includes('등주먹');
+      if (!noStepPunch) {
+        if (st.includes('오른앞굽이')) return 'step_r_deep_punch';
+        if (st.includes('왼앞굽이')) return 'step_l_deep_punch';
+        if (st.includes('오른앞서기')) return 'step_r_punch';
+        if (st.includes('왼앞서기')) return 'step_l_punch';
+      }
+      return 'punch';
+    }
     return 'punch';
   }
 
