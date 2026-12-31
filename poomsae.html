@@ -787,14 +787,16 @@
   function getEasyInfo(stance, tech) {
     let side = stance.includes('왼') ? '왼발' : stance.includes('오른') ? '오른발' : '';
     let stanceEasy = '똑바로 서요!';
-    if (stance.includes('앞굽이')) stanceEasy = `${side || '한 발'} 크게 앞으로! 앞무릎 굽혀요`;
-    else if (stance.includes('뒷굽이')) stanceEasy = `${side || '뒤쪽'} 무릎 굽혀서 멋지게 서요`;
-    else if (stance.includes('범서기')) stanceEasy = `호랑이처럼 앞발 살짝 들고 웅크려요`;
-    else if (stance.includes('주춤서기')) stanceEasy = `말 타듯이 다리 벌리고 앉아요`;
-    else if (stance.includes('꼬아서기')) stanceEasy = `두 발을 엑스(X)자로 꼬아 서요`;
-    else if (stance.includes('앞서기')) stanceEasy = `${side || '한 발'} 편하게 한 걸음 앞으로!`;
+    if (stance.includes('앞굽이')) stanceEasy = `${side || '한 발'} 크게 앞으로! 앞굽이로 앞무릎 굽혀요`;
+    else if (stance.includes('뒷굽이')) stanceEasy = `${side || '뒤쪽'} 뒤로 체중! 뒷굽이로 무릎 굽혀 서요`;
+    else if (stance.includes('범서기')) stanceEasy = `${side || '한 발'} 살짝 앞에! 고양이처럼 범서기로 웅크려요`;
+    else if (stance.includes('주춤서기')) stanceEasy = `양발 넓게 벌리고 말 타듯이 주춤서기로 앉아요`;
+    else if (stance.includes('꼬아서기')) stanceEasy = `${stance.includes('뒤') ? '뒤로' : '앞으로'} 두 발을 엑스(X)자로 꼬아 서요`;
+    else if (stance.includes('앞서기')) stanceEasy = `${side || '한 발'} 편하게 한 걸음 앞으로! 앞서기`;
+    else if (stance === '왼서기' || stance === '오른서기') stanceEasy = `${side} 앞으로 나와 서요`;
     else if (stance.includes('나란히')) stanceEasy = `발을 어깨만큼 나란히 서요`;
-    else if (stance.includes('모아서기')) stanceEasy = `두 발을 딱 붙여 모아요`;
+    else if (stance.includes('모아서기')) stanceEasy = `두 발을 딱 붙여 모아서기`;
+    else if (stance.includes('두발당성')) stanceEasy = `양발 모아 힘껏 폴짝 뛰어요!`;
     else if (stance.includes('차기') || stance.includes('무릎')) stanceEasy = `${side ? side + '로 ' : ''}힘차게 발을 뻗어요!`;
 
     let title = tech, tip = stanceEasy, icon = '👊', anim = 'anim-punch';
@@ -834,12 +836,29 @@
   }
 
   // ====== 동작 → 사범님 음성 MP3 매핑 ======
-  const VOICE_CLIPS = ['intro','kiai','finish','stamp','left_low','right_low','back_low','low_block','low_punch','punch','step_l_punch','step_r_punch','step_l_deep_punch','step_r_deep_punch','double_punch','high_block','mid_block','front_kick_punch','front_kick_double','side_kick','round_kick','jump_kick','knee','knife','elbow','hammer','spread','scissor','santul','ready','target','turn'];
+  const VOICE_CLIPS = ['intro','kiai','finish','stamp','left_low','right_low','back_low','low_block','low_punch','punch','step_l_punch','step_r_punch','step_l_deep_punch','step_r_deep_punch','double_punch','high_block','mid_block','front_kick_punch','front_kick_double','side_kick','round_kick','jump_kick','knee','knee_target','knife','elbow','hammer','spread','scissor','santul','ready','target','turn'];
+  // 서기 구령 MP3 키 (audio/stance/*.mp3, audio/formal/stance/*.mp3) — 동작 구령 앞에 이어서 재생
+  const STANCE_CLIPS = ['l_ap','r_ap','l_ap_short','r_ap_short','l_dwit','r_dwit','l_beom','r_beom','juchum','moa','pyeonhi','l_seogi','r_seogi','front_kkoa','back_kkoa','kick_l','kick_r','kick_both'];
+  // POOMSAE의 stance 문자열 → 서기 구령 키 (빠지는 서기 0개)
+  const STANCE_KEYS = {
+    '왼앞굽이':'l_ap', '오른앞굽이':'r_ap',
+    '왼앞서기':'l_ap_short', '오른앞서기':'r_ap_short',
+    '왼뒷굽이':'l_dwit', '오른뒷굽이':'r_dwit',
+    '왼범서기':'l_beom', '오른범서기':'r_beom',
+    '주춤서기':'juchum', '모아서기':'moa', '나란히서기':'pyeonhi',
+    '왼서기':'l_seogi', '오른서기':'r_seogi',
+    '앞꼬아서기':'front_kkoa', '뒤꼬아서기':'back_kkoa',
+    '왼앞차기':'kick_l', '왼돌려차기':'kick_l', '왼옆차기':'kick_l',
+    '오른앞차기':'kick_r', '오른돌려차기':'kick_r', '오른뛰어앞차기':'kick_r',
+    '두발당성차기':'kick_both',
+    // '무릎올려치기'는 knee_target 클립이 서기·동작을 함께 말하므로 접두 없음
+  };
   function getVoiceKey(dirKey, stance, tech) {
     const t = tech || '', st = stance || '';
     if (t.includes('두발당성') || st.includes('두발당성') || t.includes('뛰어앞차기') || st.includes('뛰어앞차기')) return 'jump_kick';
     if (t.includes('돌려차기') || st.includes('돌려차기')) return 'round_kick';
     if (t.includes('옆차기') || st.includes('옆차기')) return 'side_kick';
+    if (st.includes('무릎올려치기')) return 'knee_target';
     if (t.includes('무릎')) return 'knee';
     const isFrontKick = st.includes('앞차기') || t.includes('차고') || (t.includes('앞차기') && !t.includes('두발'));
     if (isFrontKick) {
@@ -979,7 +998,7 @@
     const hasTTS = 'speechSynthesis' in window;
     const vCount = hasTTS ? (window.speechSynthesis.getVoices() || []).filter(v => (v.lang || '').toLowerCase().startsWith('ko')).length : 0;
     const sess = (navigator.audioSession && navigator.audioSession.type) || '기본';
-    diag.textContent = `오디오: ${acState} · 채널: ${sess} · 사범님 음성: 쉬운말·정식용어 각 ${VOICE_CLIPS.length - 4}종 + 특수 4종`;
+    diag.textContent = `오디오: ${acState} · 채널: ${sess} · 사범님 음성: 쉬운말·정식용어 각 ${VOICE_CLIPS.length - 4}종 + 서기 ${STANCE_CLIPS.length}종 + 특수 4종`;
   }
 
   function unlockAudio() {
@@ -1009,6 +1028,7 @@
 
   // ====== 실제 한국어 사범님 음성(MP3) 재생 ======
   let voiceAudio = null;
+  let voiceSeq = 0; // 재생 세대 토큰: 다음/정지/다시듣기 때 이전 onended 체인이 이어 재생되지 않게 함
   function getVoiceEl() {
     if (!voiceAudio) {
       voiceAudio = new Audio();
@@ -1019,6 +1039,7 @@
     return voiceAudio;
   }
   function stopVoice() {
+    voiceSeq++;
     if (!voiceAudio) return;
     try {
       voiceAudio.onended = null;
@@ -1027,32 +1048,81 @@
       voiceAudio.currentTime = 0;
     } catch (e) {}
   }
-  function playVoiceClip(key, isKiai = false) {
+  function voiceClipSrc(key) {
+    if (['intro', 'kiai', 'finish', 'stamp'].includes(key)) return `audio/${key}.mp3`;
+    if (key.indexOf('stance/') === 0) {
+      const base = key.slice(7);
+      return easyVoice ? `audio/stance/${base}.mp3` : `audio/formal/stance/${base}.mp3`;
+    }
+    return easyVoice ? `audio/${key}.mp3` : `audio/formal/${key}.mp3`;
+  }
+  // 단일 HTMLAudioElement의 src만 바꿔가며 클립 배열을 차례로 재생 (iOS Safari 연속 재생 안전)
+  function playVoiceSeq(keys, isKiai = false) {
     unlockAudio();
-    if (!voiceOn) return;
+    const seq = ++voiceSeq;
     try {
       const a = getVoiceEl();
       a.onended = null;
       a.onerror = null;
       a.pause();
-      const isCommonClip = ['intro', 'kiai', 'finish', 'stamp'].includes(key);
-      a.src = (!easyVoice && !isCommonClip) ? `audio/formal/${key}.mp3` : `audio/${key}.mp3`;
-      a.playbackRate = Math.min(2, Math.max(0.5, speed));
-      if (isKiai) {
-        a.onended = () => {
-          try {
+      if (!voiceOn) return;
+      const list = keys.slice();
+      if (isKiai) list.push('kiai');
+      let i = 0;
+      const playNext = () => {
+        if (seq !== voiceSeq) return;
+        if (i >= list.length) { a.onended = null; a.onerror = null; updateDiag(); return; }
+        const key = list[i++];
+        try {
+          a.src = voiceClipSrc(key);
+          a.playbackRate = key === 'kiai' ? 1 : Math.min(2, Math.max(0.5, speed));
+          if (i < list.length) {
+            a.onended = () => {
+              if (seq !== voiceSeq) return;
+              a.onended = null;
+              setTimeout(() => { if (seq === voiceSeq) playNext(); }, 90); // 서기→동작 사이 90ms 자연스러운 쉼
+            };
+          } else {
             a.onended = null;
-            a.src = 'audio/kiai.mp3';
-            a.playbackRate = 1;
-            const p2 = a.play();
-            if (p2 && p2.catch) p2.catch(() => {});
-          } catch (e) {}
-        };
-      }
-      const p = a.play();
-      if (p && p.catch) p.catch(() => {});
+          }
+          a.onerror = () => {
+            if (seq !== voiceSeq) return;
+            a.onended = null; a.onerror = null;
+            if (i < list.length) playNext();
+          };
+          const p = a.play();
+          if (p && p.catch) p.catch(() => {});
+        } catch (e) {}
+      };
+      playNext();
       updateDiag();
     } catch (e) {}
+  }
+  function playVoiceClip(key, isKiai = false) {
+    playVoiceSeq([key], isKiai);
+  }
+  // 동작 구령: 서기(왼발/오른발 + 서기) 클립 → 동작 클립 순서로 재생
+  function playStepVoice(dirKey, stance, tech, isKiai = false) {
+    const key = getVoiceKey(dirKey, stance, tech);
+    const st = stance || '';
+    let prefix = STANCE_KEYS[st] || null;
+    // 클립 자체가 이미 같은 발·서기를 말하는 경우(지르기 이동 4종·무릎 표적치기)는 서기를 겹쳐 말하지 않음
+    if (['step_l_punch','step_r_punch','step_l_deep_punch','step_r_deep_punch','knee_target'].includes(key)) prefix = null;
+    if (!easyVoice) {
+      // 정식 용어 클립에 이미 서기가 들어있는 경우
+      if (key === 'left_low' && st === '왼앞서기') prefix = null;
+      if (key === 'right_low' && st === '오른앞서기') prefix = null;
+      if (key === 'ready' && st === '모아서기') prefix = null;
+      if (key === 'target' && st === '주춤서기') prefix = null;
+      if (key === 'turn' && st === '앞꼬아서기') prefix = null;
+    }
+    let techKey = key;
+    // 정식 'left_low/right_low'는 '왼앞서기/오른앞서기'를 고정으로 말하므로, 다른 서기면 그 서기 접두 + '아래막기'로 재생
+    if (prefix && !easyVoice && (key === 'left_low' || key === 'right_low')) techKey = 'low_block';
+    const clips = [];
+    if (prefix) clips.push('stance/' + prefix);
+    clips.push(techKey);
+    playVoiceSeq(clips, isKiai);
   }
 
   document.getElementById('btnTestSound').onclick = () => {
@@ -1192,7 +1262,7 @@
     });
 
     if (shouldSpeak) {
-      playVoiceClip(getVoiceKey(s[0], s[1], s[2]), isKiai);
+      playStepVoice(s[0], s[1], s[2], isKiai);
     }
   }
 
@@ -1232,7 +1302,7 @@
     updateDiag();
     if (curMode === 'learn') {
       const s = curCh.steps[stepIdx];
-      playVoiceClip(getVoiceKey(s[0], s[1], s[2]), !!s[4]);
+      playStepVoice(s[0], s[1], s[2], !!s[4]);
     }
   };
   document.getElementById('btnVoiceToggle').onclick = (e) => {
